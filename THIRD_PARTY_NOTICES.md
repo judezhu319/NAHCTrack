@@ -1,0 +1,31 @@
+# Third-party notices
+
+This release contains a portable subset of BoxMOT's ByteTrack implementation and
+the CHART research extensions. The combined software is distributed under the
+GNU Affero General Public License, version 3; see [LICENSE](LICENSE).
+
+| Component | Attribution | Source | License |
+|---|---|---|---|
+| Vendored tracker infrastructure | Mikel Broström and BoxMOT contributors | [BoxMOT](https://github.com/mikel-brostrom/boxmot) | AGPL-3.0 |
+| ByteTrack algorithm and upstream implementation | Yifu Zhang and ByteTrack contributors | [ByteTrack](https://github.com/ifzhang/ByteTrack) | [MIT notice](licenses/ByteTrack-MIT.txt) |
+| Kalman filtering and assignment ancestry | Nicolai Wojke and Deep SORT contributors | [Deep SORT](https://github.com/nwojke/deep_sort) | [GPL-3.0 notice](licenses/DeepSORT-GPL-3.0.txt) |
+
+The bundled subset is in `src/chart/_vendor/boxmot`; its AGPL source headers are
+preserved. It is a frozen project snapshot derived from BoxMOT 19.0.0, not an
+installation of the latest BoxMOT package. The research modules around it add
+CIAN filtering and HC-IoU association. NumPy, SciPy, lap and OpenCV remain separate
+installed dependencies with their own licenses.
+
+## Changes in this distribution — 9 October 2026
+
+Imports are moved into the private `chart._vendor` namespace. The distribution
+adds a detector-independent public API, per-instance identity state, input
+validation, CSV replay, synthetic examples and packaging. The numerical tracking
+implementation is retained and checked against the frozen reference fixture.
+Historical internal helper names remain to avoid a broad algorithm refactor;
+they do not enable STE or GCD in the published CHART configuration.
+
+The upstream names and notices identify third-party authors. They are distinct
+from private local user information. Detector code, detector checkpoints,
+exported models, raw dataset images and unpublished manuscript drafts are not
+part of this release.

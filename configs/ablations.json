@@ -1,0 +1,10 @@
+{
+  "baseline": {"cian": false, "high_stage": false, "low_stage": false},
+  "A": {"cian": true, "high_stage": false, "low_stage": false},
+  "B": {"cian": false, "high_stage": true, "low_stage": false},
+  "C": {"cian": false, "high_stage": false, "low_stage": true},
+  "AB": {"cian": true, "high_stage": true, "low_stage": false},
+  "AC": {"cian": true, "high_stage": false, "low_stage": true},
+  "BC": {"cian": false, "high_stage": true, "low_stage": true},
+  "ABC": {"cian": true, "high_stage": true, "low_stage": true}
+}

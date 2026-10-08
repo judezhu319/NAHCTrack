@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chart-mot"
+version = "0.1.0"
+description = "Confidence- and History-Aware Real-Time Tracking with detector-independent inputs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/*.txt"]
+keywords = ["multi-object-tracking", "bytetrack", "computer-vision", "motion-estimation"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "Intended Audience :: Science/Research",
+]
+dependencies = [
+    "numpy>=1.26.4,<3",
+    "scipy>=1.13.1,<2",
+    "lap>=0.5.12,<0.6",
+    "opencv-python-headless>=4.10.0.84,<5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3.5,<10", "Pillow>=10.1,<13", "build>=1.2,<2"]
+demo = ["Pillow>=10.1,<13"]
+
+[project.scripts]
+chart-mot = "chart.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"chart._vendor" = ["BOXMOT_LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

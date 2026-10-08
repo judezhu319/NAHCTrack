@@ -1,0 +1,7 @@
+# Exact environment used for the frozen 720-update regression on Python 3.10.
+numpy==1.26.4
+scipy==1.13.1
+lap==0.5.12
+opencv-python-headless==4.10.0.84
+pytest==8.3.5
+Pillow==11.3.0

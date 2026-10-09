@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Evaluation protocol](evaluation.md) · [Module ablation](ablation.md)
 
-These are the 14 tracker configurations in the manuscript, synchronized with revision 29. Each configuration is evaluated with both detectors on both datasets. The [CSV](../results/tracker_comparison.csv) contains all 56 rows, including appearance use and timing scope. Rates are percentages macro-averaged over four sequences/views; IDSW is a sum. Higher HOTA, AssA, MOTA and IDF1 and lower IDSW and time are preferred.
+These are the 14 tracker configurations in manuscript revision 31, unchanged from revision 29. Each configuration is evaluated with both detectors on both datasets. The [CSV](../results/tracker_comparison.csv) contains all 56 rows, including appearance use and timing scope. Rates are percentages macro-averaged over four sequences/views; IDSW is a sum. Higher HOTA, AssA, MOTA and IDF1 and lower IDSW and time are preferred.
 
 <img src="../assets/comparison.png" alt="Identity switches, IDF1 and processing time across four dataset–detector settings" width="100%">
 

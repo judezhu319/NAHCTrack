@@ -1,6 +1,6 @@
 # Figure guide
 
-The method and result figures follow revision 29 of the CHART manuscript. They retain the manuscript's serif typography, color palette and panel layout.
+The method and result figures match revision 31 of the CHART manuscript, which retains these figures from revision 29. They preserve the manuscript's serif typography, color palette and panel layout. The reserved field-photo layout is not presented here as a completed deployment experiment; the pending measurements are documented in the [deployment note](../docs/deployment.md).
 
 | File | Content |
 |:--|:--|

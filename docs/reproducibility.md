@@ -2,7 +2,7 @@
 
 [README](../README.md) · [API](api.md) · [Evaluation](evaluation.md)
 
-This release makes the **CHART tracking algorithm** runnable without a detector checkpoint. It accepts frame-by-frame detections and exposes a ByteTrack baseline with the same interface. Documentation, figures and reported tables follow manuscript **v29**; the code package remains **0.1.0**. The reported paper results use detector checkpoints and experimental inputs that are not distributed here.
+This release makes the **CHART tracking algorithm** runnable without a detector checkpoint. It accepts frame-by-frame detections and exposes a ByteTrack baseline with the same interface. Documentation, figures and reported tables follow manuscript **v31**; the code package remains **0.1.0**. Tracking code and tracking results are unchanged from revision 29. The reported paper results use detector checkpoints and experimental inputs that are not distributed here.
 
 ## Included and external components
 
@@ -12,7 +12,7 @@ This release makes the **CHART tracking algorithm** runnable without a detector 
 | Matched ByteTrack baseline | Included |
 | CSV inference and synthetic demo | Included |
 | Tracker tests | Included |
-| Aggregate paper results, all 32 ablation settings and detector-compression statistics | Included as CSV files with documented protocols |
+| Aggregate paper results, all 32 ablation settings, ten detector configurations and compression statistics | Included as CSV files with documented protocols |
 | Detector weights, ONNX models and TensorRT engines | Not distributed |
 | Detector training/compression pipeline | Outside this tracker release |
 | Original videos, per-frame image collections and dataset annotations | Not distributed; obtain from the relevant data provider under its terms |
@@ -57,11 +57,11 @@ A new detector or different annotation handling defines a new experiment. Exact 
 
 For the factorial ablation, select `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` or `ABC` through `TrackerConfig.from_ablation`. Run every configuration against the same detections with fresh sequence state. The [ablation note](ablation.md) defines A/B/C and publishes all combinations; the public [configuration source](../src/chart/config.py) specifies their switches. In particular, B enables the complete high-score policy, not an isolated change of IoU formula.
 
-The reference data are [main tracking results](../results/paper_summary.csv), [component ablation](../results/ablation.csv), [detector compression](../results/detector_compression.csv) and [Jetson replay timing](../results/jetson_replay.csv). Compression statistics document fixed checkpoints rather than providing a public retraining procedure. The RoundaboutHD pair includes a `Faster_Block`/`CGLU` difference as well as pruning.
+The reference data are [main tracking results](../results/paper_summary.csv), [component ablation](../results/ablation.csv), [five-detector comparison](../results/detector_comparison.csv), [detector compression](../results/detector_compression.csv) and [Jetson replay timing](../results/jetson_replay.csv). Compression statistics document fixed checkpoints rather than providing a public retraining procedure. The RoundaboutHD pair includes a `Faster_Block`/`CGLU` difference as well as pruning.
 
 ## 4. Measure the intended runtime
 
-Choose and state the timing boundary. Running a tracker on cached detections measures tracker cost. Running fresh detection plus tracking measures pipeline cost. A decoded/displayed video loop adds further work. The paper uses separate [workstation](evaluation.md#workstation-timing) and [Jetson](deployment.md) protocols.
+Choose and state the timing boundary. Running a tracker on cached detections measures tracker cost. Running fresh detection plus tracking measures pipeline cost. A decoded/displayed video loop adds further work. The paper uses separate [detector benchmark](evaluation.md#detector-comparison-protocol), [workstation tracking](evaluation.md#workstation-timing) and [Jetson](deployment.md) protocols. The v31 detector table and tracking tables use different timing batches; detector-only measurements cannot be subtracted from those tracking totals to recover tracker-only cost.
 
 For a useful comparison, keep the hardware, power mode, thread settings, detector, precision, batch size, source resolution, warm-up and frame set fixed. Report the number of measured frames and the measured total time. When stages overlap, report the interval between completed frames instead of summing stage times to claim throughput.
 

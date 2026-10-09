@@ -8,7 +8,7 @@
 
 </div>
 
-<p align="center"><sub>论文配套仓库 · 对应第 29 版稿件 · Python 包版本 0.1.0</sub></p>
+<p align="center"><sub>论文配套仓库 · 对应第 31 版稿件 · Python 包版本 0.1.0</sub></p>
 
 CHART 利用当前检测的置信度和轨迹的运动历史，改善车辆部分可见、尺度变化和遮挡期间的身份连续性。**CIAN** 自适应调整卡尔曼滤波噪声，**HC-IoU** 为关联引入历史重叠证据。跟踪器**不需要外观编码网络，也不需要跟踪模型权重**。
 
@@ -132,13 +132,20 @@ ABC 在八组组合中取得最高 HOTA 和 IDF1，包含并列情况；最少�
 
 ### 检测器压缩
 
-论文同时研究了依赖感知的结构化剪枝。UA-DETRAC 检测器的 149 个对齐层中有 41 层减宽，运算量降低 **31.9%**，检测 AP 从 **85.45 提升至 85.72**。RoundaboutHD 组合的运算量降低 **25.9%**，AP 从 **83.89 变为 83.38**，同时涉及 Faster_Block/CGLU 结构调整。这部分属于检测器实验，与跟踪模块消融分开报告。[逐层宽度图与完整压缩表](docs/compression.md)。
+论文在两个数据集上比较 **YOLOv8s、YOLO11s、RT-DETR-R18、CDFF-DETR 和剪枝 CDFF-DETR**。UA-DETRAC 检测器的 149 个对齐层中有 41 层减宽，运算量降低 **31.9%**；RoundaboutHD 组合的运算量降低 **25.9%**，同时涉及 Faster_Block/CGLU 结构调整。
+
+| 数据集 | CDFF-DETR → 剪枝检测耗时（ms） | 耗时降幅 | 检测 AP 变化（百分点） |
+|:--|--:|--:|--:|
+| UA-DETRAC | 39.27 → 35.43 | 9.8% | +0.27 |
+| RoundaboutHD | 31.14 → 23.93 | 23.2% | −0.50 |
+
+上表采用历史五模型检测基准，每个模型 240 次观测，计入预处理、网络执行与检测后处理，与上方完整跟踪耗时来自不同批次。差值按未舍入数据计算。YOLO 模型的运算量和检测耗时更低；这里的压缩收益以未剪枝 CDFF-DETR 为基线。[十组检测器配置、验证输入尺寸和逐层宽度图](docs/compression.md) · [检测器对比 CSV](results/detector_comparison.csv)。
 
 ## 部署
 
 在 Jetson Orin Nano Super 上，将下一帧的 GPU 检测与当前帧的 CPU 跟踪、绘制重叠执行后，实测界面吞吐率从 **11.25 FPS 提升至 21.34 FPS**。配对实验输入为 **1280 × 720** 的已录制视频，检测网络输入为 **640 × 640**，采用 FP16、batch size 1。计时包含解码与显示，和工作站上的检测加跟踪计时采用不同口径。
 
-本次跟踪算法发布不包含检测引擎和完整部署应用。[部署说明](docs/deployment.md) 给出并行时序、实测各阶段时间及待进行的现场摄像头测试标准。
+现场摄像头实测和设备照片仍待补充。第 31 版协议规定**预热 30 帧后，每组连续测量至少 60 秒**，分别报告输出吞吐率与读帧完成到界面更新完成的延迟 P95，并记录处理帧数、丢帧数和队列策略。本次跟踪算法发布不包含检测引擎和完整部署应用。[部署说明](docs/deployment.md) 给出并行时序、已有重放数据和现场测试记录表。
 
 ## 仓库内容
 
@@ -152,7 +159,7 @@ ABC 在八组组合中取得最高 HOTA 和 IDF1，包含并列情况；最少�
 | [`docs/evaluation.md`](docs/evaluation.md) | 数据集、指标与计时口径 |
 | [`docs/results.md`](docs/results.md) | 14 种跟踪配置的完整对比 |
 | [`docs/ablation.md`](docs/ablation.md) | 八组消融与模块贡献 |
-| [`docs/compression.md`](docs/compression.md) | 检测器压缩与逐层宽度图 |
+| [`docs/compression.md`](docs/compression.md) | 五检测器对比、压缩与逐层宽度图 |
 | [`docs/reproducibility.md`](docs/reproducibility.md) | 开源边界与复现步骤 |
 | [`results/`](results/) | 论文汇总数据的公开副本 |
 

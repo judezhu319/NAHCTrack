@@ -2,7 +2,7 @@
 
 [README](../README.md) · [API](api.md) · [Ablation](ablation.md) · [Evaluation](evaluation.md)
 
-CHART extends ByteTrack with two kinds of evidence already available in tracking: the quality of a current detection and the history of accepted boxes. CIAN adapts Kalman noise. HC-IoU uses historical overlap during association. The state representation, track lifecycle and posterior-box output remain shared with the included baseline. This note follows the v29 manuscript and the released implementation.
+CHART extends ByteTrack with two kinds of evidence already available in tracking: the quality of a current detection and the history of accepted boxes. CIAN adapts Kalman noise. HC-IoU uses historical overlap during association. The state representation, track lifecycle and posterior-box output remain shared with the included baseline. This note follows the v31 manuscript and the released implementation; the method is unchanged from revision 29.
 
 ## CIAN: adapt uncertainty before and after association
 

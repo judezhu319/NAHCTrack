@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Evaluation](evaluation.md) · [Measured values](../results/jetson_replay.csv)
 
-The v29 manuscript's deployment experiment overlaps GPU detection with CPU tracking and drawing. The paired prerecorded-video measurement increases display throughput from **11.25 to 21.34 FPS**. This note records that measured protocol and the separate live-camera test still to be completed. The public package supplies the tracker; the detector weights, TensorRT engine and complete display application are not included.
+The v31 manuscript's deployment experiment overlaps GPU detection with CPU tracking and drawing. The paired prerecorded-video measurement increases display throughput from **11.25 to 21.34 FPS**. This note records that measured protocol and the updated live-camera test still to be completed. The public package supplies the tracker; the detector weights, TensorRT engine and complete display application are not included.
 
 ## Recorded configuration
 
@@ -54,7 +54,7 @@ Annotated-video saving and trajectory trails are disabled. All times below are i
 | Serial | 42.41 | 27.99 | 76.44 | 88.89 | 101.99 | 11.25 |
 | Frame overlap | 43.14 | 25.99 | 74.07 | 46.85 | 50.56 | 21.34 |
 
-Screen throughput improves by **1.90×** while network and tracking costs stay similar. Overlap reduces the time between completed display cycles; it does not make the summed stage work disappear. The stage sum covers preprocessing, network, box decoding and tracking. It is distinct from the screen interval and from capture-to-output latency.
+Screen throughput improves by **1.90×** while network and tracking costs stay similar. Overlap reduces the time between completed display cycles; it does not make the summed stage work disappear. The stage sum covers preprocessing, network, box decoding and tracking. It is distinct from the screen interval and from an individual frame's read-to-output latency.
 
 These are prerecorded-video measurements. They do not establish 30 FPS live-camera operation. A separate full-console run with trajectories and annotated-video saving processed 304 timed frames at 15.52 FPS overall, with 16.64 FPS over the final 30-frame window; that run uses a different output workload.
 
@@ -62,6 +62,34 @@ These are prerecorded-video measurements. They do not establish 30 FPS live-came
 
 The manuscript reserves a separate live-camera experiment at native MJPEG capture resolutions of `640 × 480` and `1280 × 720`, keeping detector input at `640 × 640`.
 
-For each setting, use five warm-up frames followed by at least 60 seconds of continuous recording, with video saving, trajectories and source-rate playback disabled. Record actual capture resolution and frame rate, processed and dropped frames, queue policy, total completion rate, rolling 30-frame rate, stage times and screen-interval P95. Measure capture-to-output delay separately from throughput.
+Serial and overlapped runs use the same camera mode and engine, with current boxes and IDs displayed. Use **30 warm-up frames**, then measure each run for **at least 60 seconds**, with video saving and trajectory drawing disabled. Record actual capture and display resolutions, measured input rate, timed duration, queue policy and the application's latency budget.
 
-The associated photographs should show the physical camera/device arrangement and the tracking display from the same timed run. The final caption should state the duration, frame count, overall FPS, dropped frames and output settings. A single FPS reading on the display is not a substitute for the complete timing record.
+### Throughput and latency
+
+For `N_out` completed outputs during `T` seconds, report:
+
+$$
+F_{\mathrm{out}}=\frac{N_{\mathrm{out}}}{T},\qquad
+L_i=t_i^{\mathrm{out}}-t_i^{\mathrm{read}}.
+$$
+
+The read timestamp is taken when a complete frame reaches the application; the output timestamp marks completion of its window update. This latency excludes camera exposure and physical screen refresh. Frame reading and queue waiting are included in elapsed run time. Report the P95 of the individual frame latencies, not the P95 of intervals between consecutive outputs.
+
+Use GPU events and host timestamps to delimit the stages without inserting a global synchronization barrier after each stage. Inference includes device transfers and engine execution. The means below describe work per frame; their sum is not the output interval when stages overlap.
+
+| Measurement | Boundary | Serial | Overlap |
+|:--|:--|--:|--:|
+| Preprocessing, ms | Resize, RGB conversion and normalization | Pending | Pending |
+| Inference, ms | Device transfers and TensorRT execution | Pending | Pending |
+| Detection postprocessing, ms | Box decoding and coordinate recovery | Pending | Pending |
+| CHART tracking, ms | Ordered tracker update | Pending | Pending |
+| Drawing / window update, ms | Current boxes, IDs and window update | Pending | Pending |
+| Output throughput, FPS | Completed outputs / elapsed seconds | Pending | Pending |
+| Read-to-output latency P95, ms | Per-frame read-to-window-update interval | Pending | Pending |
+| Processed / dropped frames | Counts over the timed interval | Pending | Pending |
+
+Full-rate operation requires completion throughput to sustain the measured input rate without drops or growing queues, with latency P95 within the stated application budget. The prerecorded result remains separate from this pending test.
+
+### Field images and result record
+
+Reserve two views from the same timed run: **(a)** Jetson, camera, power connection and road view; **(b)** the live interface with vehicle boxes, IDs, native input resolution and completion FPS. Record capture/display resolution, duration, processed and dropped frames, queue policy, overall FPS, serial-to-overlap speedup and read-to-output latency P95 with the images. These fields and the table above remain pending until the test is completed; a single displayed FPS reading does not represent the full timed interval.

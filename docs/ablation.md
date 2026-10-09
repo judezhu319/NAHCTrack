@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Method](method.md) · [Evaluation protocol](evaluation.md) · [CSV](../results/ablation.csv)
 
-The v29 factorial experiment evaluates all eight combinations of the three components under four dataset–detector settings. Every setting keeps detections, frame ranges, lifecycle rules and evaluation settings fixed. The baseline is the included ByteTrack variant; `ABC` is CHART.
+The v31 factorial experiment, unchanged from revision 29, evaluates all eight combinations of the three components under four dataset–detector settings. Every setting keeps detections, frame ranges, lifecycle rules and evaluation settings fixed. The baseline is the included ByteTrack variant; `ABC` is CHART.
 
 | Component | Change |
 |:--|:--|

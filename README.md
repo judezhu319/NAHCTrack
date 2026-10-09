@@ -8,7 +8,7 @@
 
 </div>
 
-<p align="center"><sub>Manuscript companion · revision 29 · Python package 0.1.0</sub></p>
+<p align="center"><sub>Manuscript companion · revision 31 · Python package 0.1.0</sub></p>
 
 CHART uses the confidence of the current detection and the motion history of each track to maintain vehicle identities through partial observations, scale changes and occlusion. It adds **CIAN** for adaptive Kalman noise and **HC-IoU** for history-supported association. It requires **no appearance encoder and no tracker checkpoint**.
 
@@ -132,13 +132,20 @@ ABC gives the highest HOTA and IDF1 among the eight combinations, including ties
 
 ### Detector compression
 
-The paper also studies dependency-aware structured pruning. For the UA-DETRAC pair, 41 of 149 aligned layers are narrower, operations fall by **31.9%**, and detection AP changes from **85.45 to 85.72**. For RoundaboutHD, operations fall by **25.9%** and AP changes from **83.89 to 83.38**; that pair also includes a Faster_Block/CGLU architecture change. These are detector experiments, separate from the tracker ablation. [Layer profile and complete compression table](docs/compression.md).
+The paper compares **YOLOv8s, YOLO11s, RT-DETR-R18, CDFF-DETR and pruned CDFF-DETR** on both datasets. For the UA-DETRAC pair, 41 of 149 aligned layers are narrower and operations fall by **31.9%**; the RoundaboutHD reduction is **25.9%**, with a Faster_Block/CGLU architecture change also present in that pair.
+
+| Dataset | CDFF-DETR → pruned detector time (ms) | Time reduction | Detection AP change (pp) |
+|:--|--:|--:|--:|
+| UA-DETRAC | 39.27 → 35.43 | 9.8% | +0.27 |
+| RoundaboutHD | 31.14 → 23.93 | 23.2% | −0.50 |
+
+These detector-only measurements use the historical five-model benchmark: preprocessing, inference and postprocessing, with 240 observations per model. They are a separate batch from the complete tracking timings above. Changes are calculated before rounding. YOLO models use fewer operations and have lower detector latency; the compression gains are relative to unpruned CDFF-DETR. [All ten detector configurations, validation input sizes and layer profile](docs/compression.md) · [Detector comparison CSV](results/detector_comparison.csv).
 
 ## Deployment
 
 On a Jetson Orin Nano Super, overlapping GPU detection of the next frame with CPU tracking and drawing of the current frame raises measured screen throughput from **11.25 to 21.34 FPS**. This paired experiment uses a prerecorded **1280 × 720** video, **640 × 640** FP16 detector input and batch size one. It includes decoding and display; it is a different protocol from the workstation detection-plus-tracking timings.
 
-The detector engine and application are not included in this tracker release. The [deployment note](docs/deployment.md) gives the scheduling design, measured stage times and the pending live-camera protocol.
+Live-camera measurements and field photographs are pending. The revision 31 protocol uses **30 warm-up frames and at least 60 seconds per run**, reports output throughput and read-to-output latency P95 separately, and records processed/dropped frames and queue policy. The detector engine and application are not included in this tracker release. The [deployment note](docs/deployment.md) gives the scheduling design, measured replay times and field-test record.
 
 ## Repository guide
 
@@ -152,7 +159,7 @@ The detector engine and application are not included in this tracker release. Th
 | [`docs/evaluation.md`](docs/evaluation.md) | Dataset, metric and timing definitions |
 | [`docs/results.md`](docs/results.md) | Complete 14-configuration comparison |
 | [`docs/ablation.md`](docs/ablation.md) | Eight combinations and module-level evidence |
-| [`docs/compression.md`](docs/compression.md) | Detector compression and layer-width profile |
+| [`docs/compression.md`](docs/compression.md) | Five-detector comparison, compression and layer-width profile |
 | [`docs/reproducibility.md`](docs/reproducibility.md) | Release scope and reproduction steps |
 | [`results/`](results/) | Aggregate numbers reported in the manuscript |
 

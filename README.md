@@ -4,15 +4,19 @@
 
 **A detector-independent, appearance-free extension of ByteTrack for roadside vehicles.**
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Method](docs/method.md) · [Results](#reported-results) · [API](docs/api.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Method](docs/method.md) · [Results](#reported-results) · [Ablation](docs/ablation.md) · [API](docs/api.md)
 
 </div>
+
+<p align="center"><sub>Manuscript companion · revision 29 · Python package 0.1.0</sub></p>
 
 CHART uses the confidence of the current detection and the motion history of each track to maintain vehicle identities through partial observations, scale changes and occlusion. It adds **CIAN** for adaptive Kalman noise and **HC-IoU** for history-supported association. It requires **no appearance encoder and no tracker checkpoint**.
 
 <p align="center">
-  <img src="assets/overview.png" alt="CHART processing: adaptive prediction, high-score recovery, low-score screening and adaptive update" width="100%">
+  <img src="assets/overview.png" alt="Paper pipeline: pruned detector, CIAN, high/low-score HC-IoU, track identities and overlapped Jetson deployment" width="100%">
 </p>
+
+The diagram follows the paper from detector preparation to roadside deployment. This release provides the **tracking stage**; detector checkpoints and the deployment application remain external. The 31.9% operation reduction shown in the diagram refers to the UA-DETRAC detector pair.
 
 | Component | What it changes |
 |:--|:--|
@@ -20,7 +24,20 @@ CHART uses the confidence of the current detection and the motion history of eac
 | **High-score HC-IoU** | Uses a point estimate of motion-compensated historical overlap to recover identities. |
 | **Low-score HC-IoU** | Uses an interval of historical overlap to screen weak continuations. |
 
-The public package contains the tracker, a matched ByteTrack baseline, detection-file inference, a synthetic demo and tests. **Detector weights, detector training data, videos and private detection caches are not included.** Any detector can supply boxes in the documented format.
+<details>
+<summary><strong>Explore the CIAN and HC-IoU mechanisms</strong></summary>
+
+<img src="assets/cian.png" alt="CIAN noise multipliers, confidence response and causal update order" width="100%">
+
+The ellipses illustrate covariance, not a separate association gate. Process-noise scaling changes uncertainty; confidence changes how much a matched box moves the posterior. The diagram abbreviates process-noise scaling; the exact rule applies clipping both before and after the small-box factor, as specified in the [method equations](docs/method.md). With prediction 100, observation 110 and both baseline variances equal to 4, confidence 0.2 yields 104.17 and confidence 0.9 yields 105.88.
+
+<img src="assets/history.png" alt="Motion-compensated historical overlap and the two calibrated association stages" width="100%">
+
+High scores use point support for identity recovery; low scores use interval support to screen weak continuations. See the [equations and code map](docs/method.md).
+
+</details>
+
+The public package contains the tracker, a matched ByteTrack baseline, detection-file inference, a synthetic demo and tests. **Detector weights, detector training data, source videos and private detection caches are not included.** Any detector can supply boxes in the documented format.
 
 ## Quick start
 
@@ -85,7 +102,37 @@ The manuscript evaluates four UA-DETRAC sequences and four RoundaboutHD camera v
 
 HOTA and IDF1 are percentages, macro-averaged over four sequences or cameras; ID switches are summed. CHART improves ByteTrack in all four settings and has the fewest switches among the 14 compared configurations, with one tie. This does not mean it leads every tracker in HOTA or IDF1. The views were used during method development; these are internal-validation results.
 
-[Download the numbers](results/paper_summary.csv) · [Evaluation protocol and timing](docs/evaluation.md) · [What can be reproduced](docs/reproducibility.md)
+The corresponding changes relative to ByteTrack make the accuracy–time trade-off explicit:
+
+| Setting | Δ HOTA (pp) | Δ IDF1 (pp) | Δ ID switches | Δ time (ms/frame) |
+|:--|--:|--:|--:|--:|
+| UA · CDFF-DETR | +2.90 | +2.53 | −4 | +18.10 |
+| UA · pruned | +2.85 | +3.09 | −2 | +17.21 |
+| RoundaboutHD · CDFF-DETR | +2.66 | +2.81 | −36 | +71.76 |
+| RoundaboutHD · pruned | +2.78 | +3.13 | −39 | +70.32 |
+
+On the measured workstation, CHART runs at 19.5/21.1 FPS on UA-DETRAC and 8.2/8.5 FPS on RoundaboutHD with the original/pruned detector, below the source rates of 25/15 FPS. The Jetson throughput experiment below measures a separate overlapped pipeline.
+
+<details>
+<summary><strong>View the four-way identity–accuracy–time comparison</strong></summary>
+
+<img src="assets/comparison.png" alt="Four 3D comparisons of ID switches, IDF1 and total processing time" width="100%">
+
+The red volume marks configurations jointly dominated by CHART on the three plotted axes, with at least one strict improvement. StrongSORT++ (†) includes full-sequence AFLink/GSI post-processing; that time is not online latency.
+
+</details>
+
+[Full 14-configuration comparison](docs/results.md) · [All 56 comparison rows](results/tracker_comparison.csv) · [Evaluation and timing](docs/evaluation.md) · [Reproduction scope](docs/reproducibility.md)
+
+### What each module contributes
+
+The eight-combination ablation separates **A: CIAN**, **B: high-score HC-IoU** and **C: low-score HC-IoU**. A alone raises HOTA by 0.84–2.19 points. Adding B to A reduces switches from 6→3, 1→0, 105→74 and 105→71 across the four settings. Adding C to AB raises HOTA by 0.30–0.76 points and raises IDF1 in all four settings.
+
+ABC gives the highest HOTA and IDF1 among the eight combinations, including ties. The minimum switch count need not belong to ABC: on RoundaboutHD with the original detector, B alone gives 71 switches and ABC gives 73. [Read the complete ablation and its interpretation](docs/ablation.md).
+
+### Detector compression
+
+The paper also studies dependency-aware structured pruning. For the UA-DETRAC pair, 41 of 149 aligned layers are narrower, operations fall by **31.9%**, and detection AP changes from **85.45 to 85.72**. For RoundaboutHD, operations fall by **25.9%** and AP changes from **83.89 to 83.38**; that pair also includes a Faster_Block/CGLU architecture change. These are detector experiments, separate from the tracker ablation. [Layer profile and complete compression table](docs/compression.md).
 
 ## Deployment
 
@@ -103,6 +150,9 @@ The detector engine and application are not included in this tracker release. Th
 | [`docs/method.md`](docs/method.md) | CIAN, HC-IoU and a code map |
 | [`docs/api.md`](docs/api.md) | Integration, file formats and lifecycle behavior |
 | [`docs/evaluation.md`](docs/evaluation.md) | Dataset, metric and timing definitions |
+| [`docs/results.md`](docs/results.md) | Complete 14-configuration comparison |
+| [`docs/ablation.md`](docs/ablation.md) | Eight combinations and module-level evidence |
+| [`docs/compression.md`](docs/compression.md) | Detector compression and layer-width profile |
 | [`docs/reproducibility.md`](docs/reproducibility.md) | Release scope and reproduction steps |
 | [`results/`](results/) | Aggregate numbers reported in the manuscript |
 

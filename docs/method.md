@@ -1,21 +1,31 @@
 # How CHART works
 
-[README](../README.md) · [API](api.md) · [Evaluation](evaluation.md)
+[README](../README.md) · [API](api.md) · [Ablation](ablation.md) · [Evaluation](evaluation.md)
 
-CHART extends ByteTrack with two kinds of evidence already available in tracking: the quality of a current detection and the history of accepted boxes. CIAN adapts Kalman noise. HC-IoU uses historical overlap during association. The state representation, track lifecycle and posterior-box output remain shared with the included baseline.
+CHART extends ByteTrack with two kinds of evidence already available in tracking: the quality of a current detection and the history of accepted boxes. CIAN adapts Kalman noise. HC-IoU uses historical overlap during association. The state representation, track lifecycle and posterior-box output remain shared with the included baseline. This note follows the v29 manuscript and the released implementation.
 
 ## CIAN: adapt uncertainty before and after association
 
 <img src="../assets/cian.png" alt="CIAN: cached innovation changes prediction uncertainty; confidence changes observation weight" width="100%">
+
+The ellipses illustrate covariance, not an extra association gate. CIAN changes subsequent boxes through Kalman updates; increasing process noise does not immediately enlarge an IoU gate or move the current predicted box. The precise process multiplier uses the nested clipping in the equation below.
 
 CIAN separates two signals in time:
 
 1. **Before association**, the last accepted observation's normalized innovation controls the next prediction's process-noise multiplier.
 2. **After a match**, the current detection confidence controls observation noise. A new innovation is computed using the baseline observation covariance and cached for a later prediction.
 
-For a matched detection, the normalized innovation is
+The state contains box center, aspect ratio, height and their velocities. Prediction retains ByteTrack's mean transition:
 
 $$
+x_t^-=Fx_{t-1}^+,\qquad
+P_t^-=FP_{t-1}^+F^\top+q_tQ_{0,t}.
+$$
+
+Here `Q₀` and `R₀` are the baseline's height-dependent covariance matrices. For a matched detection, the normalized innovation is computed **before** the confidence-adaptive observation update:
+
+$$
+v_t=z_t-Hx_t^-,\qquad
 \nu_t=\frac{1}{4}v_t^\top S_{0,t}^{-1}v_t,
 \qquad S_{0,t}=H P_t^- H^\top+R_{0,t}.
 $$
@@ -27,7 +37,7 @@ q_{t+1}=\operatorname{clip}\!\left(
 \lambda_s(h)\operatorname{clip}(\sqrt{\nu_t},0.5,10),0.5,10\right),
 $$
 
-where the small-box factor is `0.7` for height below 64 pixels and `1` otherwise. It scales ByteTrack's height-dependent process covariance. A larger multiplier broadens prediction uncertainty; it does not directly displace the predicted mean.
+where the small-box factor is `0.7` for height below 64 pixels and `1` otherwise. The implementation reads height from the state **before prediction**. A larger multiplier increases prediction covariance for the same incoming state. The association costs still use box overlap; there is no additional Mahalanobis association gate.
 
 The confidence-dependent observation multiplier is
 
@@ -37,7 +47,18 @@ r_t=\operatorname{clip}\!\left(
 \qquad R_t=r_tR_{0,t}.
 $$
 
-A weak detection therefore receives less weight in the state update. Ordinary matches and reactivated tracks use the same rule. New tracks start with `ν = 1`; unmatched tracks keep their last valid innovation. No future observation is used in a current prediction.
+The Kalman gain and posterior mean are
+
+$$
+K_t=P_t^-H^\top(HP_t^-H^\top+r_tR_{0,t})^{-1},
+\qquad x_t^+=x_t^-+K_tv_t.
+$$
+
+A weak detection therefore receives less weight in the state update. Computing the cached innovation with neutral `R₀` keeps the confidence multiplier from also changing the signal used to scale the next process covariance. Ordinary matches and reactivated tracks use the same rule. New tracks start with `ν = 1`; unmatched tracks keep their last valid innovation. No future observation is used in a current prediction.
+
+For example, in one dimension, take a predicted center of `100`, an observation of `110`, and `P⁻ = R₀ = 4`. At confidence `0.2`, `r ≈ 1.40` gives a posterior center of `104.17`; at confidence `0.9`, `r ≈ 0.70` gives `105.88`. The more confident observation pulls the estimate farther toward the observed center. This is an illustrative calculation, not a measured tracking result.
+
+With cached `ν = 1`, current confidence `0.5` and pre-prediction height at least 64 pixels, both multipliers equal one: the filter step reduces to the baseline step for the same incoming state. Below 64 pixels, the `0.7` small-box damping remains active. This neutral condition concerns the filter, not the separate HC-IoU association changes.
 
 ## HC-IoU: compare a candidate with the observed history
 
@@ -55,7 +76,35 @@ A confidence-squared weighted line fits box centers and log width/height over ti
 | `ρ` | Reliability from history length, fit error and the gap length |
 | `κ` | Self-overlap reference from causal held-out history fits |
 
-The two association stages use this shared evidence differently.
+Self-overlap calibration uses causal held-out fits: each of the last three eligible observations is predicted using only its predecessors. The low-score stage uses the median self-overlap; lost-track recovery uses a forecast from its robust log trend. The reference defaults to one when no valid sample is available.
+
+### One kernel, two support shapes
+
+For interval width `β`, correction strength `λ` and reference `κ`, define
+
+$$
+s^{\mathrm{lo}}=\operatorname{clip}\left(\frac{(1-\beta)T+\beta L}{\kappa},0,1\right),
+\qquad
+s^{\mathrm{hi}}=\operatorname{clip}\left(\frac{(1-\beta)T+\beta U}{\kappa},0,1\right).
+$$
+
+Project the current IoU onto this support, then control upward correction with gate `g`:
+
+$$
+p=\min(s^{\mathrm{hi}},\max(s^{\mathrm{lo}},u)),\qquad
+\tilde p=\begin{cases}p,&g=1,\\\min(u,p),&g=0,\end{cases}
+\qquad J=(1-\lambda)u+\lambda\tilde p.
+$$
+
+Downward corrections remain possible when the upward gate is closed. A negligible calibration reference gives neutral support `[0, 1]` in the implementation.
+
+| Use | Width `β` | Strength `λ` | Reference `κ` | Upward gate `g` |
+|:--|--:|:--|:--|:--|
+| High-score dominance reassignment | 0 | Reliability `ρ` | 1 | Open within admissible reassignment edges |
+| Residual lost-track HC-IoU recovery | 0 | Reliability `ρ` | Forecast self-overlap | Open within the residual recovery graph |
+| Low-score screening | 1 | 1 | Median self-overlap | Current IoU ≥ 0.5 and calibrated support dominance |
+
+At `β = 0`, support collapses to a point. At `β = 1`, it spans the calibrated historical overlap range. The surrounding policies determine which assignments the kernel may change.
 
 ### High-score stage: identity recovery
 
@@ -73,7 +122,14 @@ The dominance step uses `κ = 1`. Residual lost tracks receive two additional re
 
 Only active tracks left unmatched are considered with detections satisfying `0.1 < confidence < 0.45`. The support interval is `[L/κ, U/κ]`, clipped to `[0, 1]`, with the median self-overlap reference.
 
-An IoU inside the support interval is kept. An IoU above it is capped. An IoU below it is raised only when its current value is at least `0.5` and the track's lower bound exceeds every competing track's upper bound. Assignment uses the corrected similarity and ByteTrack's cost gate `0.5`.
+An IoU inside the support interval is kept. An IoU above it is capped. An IoU below it is raised only when
+
+$$
+u_{ij}\geq0.5\quad\text{and}\quad
+s^{\mathrm{lo}}_{ij}>\max_{k\ne i}s^{\mathrm{hi}}_{kj}.
+$$
+
+The dominance comparison uses **calibrated, clipped** bounds, with each competing track's own reference. It is not a comparison of raw `L` against raw `U`; the high-score reassignment policy uses a different historical-dominance test. Assignment uses the corrected similarity and ByteTrack's cost gate `0.5`.
 
 This stage screens ambiguous weak boxes without allowing unsupported upward corrections. Histories are extended **after** both association stages and filter updates, so the current detection does not supply its own historical evidence.
 

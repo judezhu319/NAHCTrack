@@ -2,7 +2,7 @@
 
 [README](../README.md) · [API](api.md) · [Evaluation](evaluation.md)
 
-This release makes the **CHART tracking algorithm** runnable without a detector checkpoint. It accepts frame-by-frame detections and exposes a ByteTrack baseline with the same interface. The reported paper results use detector checkpoints and experimental inputs that are not distributed here.
+This release makes the **CHART tracking algorithm** runnable without a detector checkpoint. It accepts frame-by-frame detections and exposes a ByteTrack baseline with the same interface. Documentation, figures and reported tables follow manuscript **v29**; the code package remains **0.1.0**. The reported paper results use detector checkpoints and experimental inputs that are not distributed here.
 
 ## Included and external components
 
@@ -12,14 +12,14 @@ This release makes the **CHART tracking algorithm** runnable without a detector 
 | Matched ByteTrack baseline | Included |
 | CSV inference and synthetic demo | Included |
 | Tracker tests | Included |
-| Aggregate paper results and protocol | Included |
+| Aggregate paper results, all 32 ablation settings and detector-compression statistics | Included as CSV files with documented protocols |
 | Detector weights, ONNX models and TensorRT engines | Not distributed |
 | Detector training/compression pipeline | Outside this tracker release |
-| Raw videos, image frames and dataset annotations | Obtain from the relevant data provider under its terms |
+| Original videos, per-frame image collections and dataset annotations | Not distributed; obtain from the relevant data provider under its terms |
 | Private detection caches and full experiment outputs | Not distributed |
 | Complete Jetson camera/display application | Not distributed; scheduling and timing protocol documented |
 
-CIAN and HC-IoU do not need learned tracker weights. Installing this package does not download a detector or ReID model.
+CIAN and HC-IoU do not need learned tracker weights. Installing this package does not download a detector or ReID model. Paper illustrations may contain small scene examples; they do not provide the underlying evaluation image collections.
 
 ## 1. Check the local installation
 
@@ -54,6 +54,10 @@ Run `CHART` and `ByteTrack` on the **same arrays**, with a fresh instance per se
 Pass the resulting boxes and IDs to the same evaluator with identical class mapping, sequence range, ignore regions and matching thresholds. The [evaluation note](evaluation.md) describes the manuscript's selected sequences, annotation policy and metric aggregation.
 
 A new detector or different annotation handling defines a new experiment. Exact reproduction of the aggregate numbers requires the original detector outputs, evaluated frames and evaluation configuration in addition to the tracker source. The public code enables independent tracker experiments; it does not by itself reproduce the undistributed detector outputs.
+
+For the factorial ablation, select `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` or `ABC` through `TrackerConfig.from_ablation`. Run every configuration against the same detections with fresh sequence state. The [ablation note](ablation.md) defines A/B/C and publishes all combinations; the public [configuration source](../src/chart/config.py) specifies their switches. In particular, B enables the complete high-score policy, not an isolated change of IoU formula.
+
+The reference data are [main tracking results](../results/paper_summary.csv), [component ablation](../results/ablation.csv), [detector compression](../results/detector_compression.csv) and [Jetson replay timing](../results/jetson_replay.csv). Compression statistics document fixed checkpoints rather than providing a public retraining procedure. The RoundaboutHD pair includes a `Faster_Block`/`CGLU` difference as well as pruning.
 
 ## 4. Measure the intended runtime
 

@@ -4,15 +4,19 @@
 
 **面向路侧车辆、无需外观特征的 ByteTrack 改进方法。**
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [快速开始](#快速开始) · [方法说明](docs/method.md) · [实验结果](#论文实验结果) · [API](docs/api.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [快速开始](#快速开始) · [方法说明](docs/method.md) · [实验结果](#论文实验结果) · [消融分析](docs/ablation.md) · [API](docs/api.md)
 
 </div>
+
+<p align="center"><sub>论文配套仓库 · 对应第 29 版稿件 · Python 包版本 0.1.0</sub></p>
 
 CHART 利用当前检测的置信度和轨迹的运动历史，改善车辆部分可见、尺度变化和遮挡期间的身份连续性。**CIAN** 自适应调整卡尔曼滤波噪声，**HC-IoU** 为关联引入历史重叠证据。跟踪器**不需要外观编码网络，也不需要跟踪模型权重**。
 
 <p align="center">
-  <img src="assets/overview.png" alt="CHART 流程：自适应预测、高分身份恢复、低分观测筛选和自适应更新" width="100%">
+  <img src="assets/overview.zh-CN.png" alt="论文完整流程：检测器剪枝、CIAN、高低分 HC-IoU、轨迹身份与 Jetson 重叠部署" width="100%">
 </p>
+
+上图沿用论文从检测器准备到路侧部署的完整链路。本仓库公开其中的**跟踪阶段**，检测器权重和部署应用需另行准备。图中 31.9% 的运算量降幅对应 UA-DETRAC 检测器组合。
 
 | 模块 | 作用 |
 |:--|:--|
@@ -20,7 +24,20 @@ CHART 利用当前检测的置信度和轨迹的运动历史，改善车辆部�
 | **高分阶段 HC-IoU** | 用运动补偿后的历史重叠点估计，支持身份恢复。 |
 | **低分阶段 HC-IoU** | 用历史重叠区间筛选低置信度的轨迹延续。 |
 
-本仓库提供跟踪算法、保持一致生命周期的 ByteTrack 基线、检测文件推理、合成示例和测试。**不包含检测器权重、检测器训练数据、视频和私有检测缓存。** 用户可以接入任意能输出约定格式检测框的检测器。
+<details>
+<summary><strong>展开 CIAN 与 HC-IoU 机制图</strong></summary>
+
+<img src="assets/cian.zh-CN.png" alt="CIAN 噪声倍率、置信度响应和因果更新顺序" width="100%">
+
+图中的椭圆表示协方差，不是额外的关联门限。过程噪声倍率改变预测不确定性，检测置信度改变匹配框对后验位置的影响。图中过程噪声公式采用简写，实际在乘小目标系数前后各做一次截断，完整表达式见 [方法公式](docs/method.md)。在预测为 100、观测为 110、两项基准方差均为 4 时，置信度 0.2 和 0.9 分别得到后验位置 104.17 和 105.88。
+
+<img src="assets/history.zh-CN.png" alt="运动补偿历史重叠与两个校准关联阶段" width="100%">
+
+高分阶段用点支持恢复身份，低分阶段用区间支持筛选弱观测。完整公式和代码位置见 [方法说明](docs/method.md)。
+
+</details>
+
+本仓库提供跟踪算法、保持一致生命周期的 ByteTrack 基线、检测文件推理、合成示例和测试。**不包含检测器权重、检测器训练数据、原始视频和私有检测缓存。** 用户可以接入任意能输出约定格式检测框的检测器。
 
 ## 快速开始
 
@@ -85,7 +102,37 @@ CSV 表头为 `frame,x1,y1,x2,y2,score,class_id`，帧号从 1 开始。命令�
 
 HOTA 和 IDF1 以百分数表示，按 4 个序列或视角等权平均；ID 切换数累加。CHART 在全部 4 组设置中改善 ByteTrack，并在 14 种对比配置中取得最少的 ID 切换，其中一组并列。该结论不表示 CHART 在所有跟踪器中均获得最高 HOTA 或 IDF1。这些视角参与过方法开发，因此属于内部验证结果。
 
-[查看 CSV 数据](results/paper_summary.csv) · [评价与计时口径](docs/evaluation.md) · [复现范围](docs/reproducibility.md)
+相对 ByteTrack 的变化同时列出精度收益和时间开销：
+
+| 设置 | Δ HOTA（百分点） | Δ IDF1（百分点） | Δ ID 切换数 | Δ 时间（ms/帧） |
+|:--|--:|--:|--:|--:|
+| UA · CDFF-DETR | +2.90 | +2.53 | −4 | +18.10 |
+| UA · 剪枝 | +2.85 | +3.09 | −2 | +17.21 |
+| RoundaboutHD · CDFF-DETR | +2.66 | +2.81 | −36 | +71.76 |
+| RoundaboutHD · 剪枝 | +2.78 | +3.13 | −39 | +70.32 |
+
+在实测工作站上，CHART 搭配原始/剪枝检测器的帧率分别为 UA-DETRAC 的 19.5/21.1 FPS 和 RoundaboutHD 的 8.2/8.5 FPS，低于视频源的 25/15 FPS。下方 Jetson 实验测量的是另一套采用重叠调度的部署管线。
+
+<details>
+<summary><strong>展开四组身份连续性、精度与处理时间的三维对比</strong></summary>
+
+<img src="assets/comparison.zh-CN.png" alt="四种设置下 ID 切换、IDF1 与完整处理时间的三维对比" width="100%">
+
+红色体积表示在三个坐标上均不优于 CHART、且至少一项严格较差的配置区域。StrongSORT++（†）包含整段序列的 AFLink/GSI 后处理，其时间不是在线延迟。
+
+</details>
+
+[14 种配置完整对比](docs/results.md) · [全部 56 行 CSV](results/tracker_comparison.csv) · [评价与计时口径](docs/evaluation.md) · [复现范围](docs/reproducibility.md)
+
+### 每个模块贡献了什么
+
+八组消融分别考察 **A：CIAN**、**B：高分阶段 HC-IoU** 和 **C：低分阶段 HC-IoU**。单独加入 A，HOTA 提升 0.84–2.19 个百分点。在 A 上加入 B，四种设置的 ID 切换数分别从 6→3、1→0、105→74、105→71。在 AB 上加入 C，HOTA 提升 0.30–0.76 个百分点，四组 IDF1 均提升。
+
+ABC 在八组组合中取得最高 HOTA 和 IDF1，包含并列情况；最少的 ID 切换数不一定来自 ABC。例如，RoundaboutHD 原始检测器下，B 单独启用时为 71 次，ABC 为 73 次。[完整消融表和分析](docs/ablation.md)。
+
+### 检测器压缩
+
+论文同时研究了依赖感知的结构化剪枝。UA-DETRAC 检测器的 149 个对齐层中有 41 层减宽，运算量降低 **31.9%**，检测 AP 从 **85.45 提升至 85.72**。RoundaboutHD 组合的运算量降低 **25.9%**，AP 从 **83.89 变为 83.38**，同时涉及 Faster_Block/CGLU 结构调整。这部分属于检测器实验，与跟踪模块消融分开报告。[逐层宽度图与完整压缩表](docs/compression.md)。
 
 ## 部署
 
@@ -103,6 +150,9 @@ HOTA 和 IDF1 以百分数表示，按 4 个序列或视角等权平均；ID 切
 | [`docs/method.md`](docs/method.md) | CIAN、HC-IoU 与代码对应关系 |
 | [`docs/api.md`](docs/api.md) | 输入输出、文件格式与轨迹生命周期 |
 | [`docs/evaluation.md`](docs/evaluation.md) | 数据集、指标与计时口径 |
+| [`docs/results.md`](docs/results.md) | 14 种跟踪配置的完整对比 |
+| [`docs/ablation.md`](docs/ablation.md) | 八组消融与模块贡献 |
+| [`docs/compression.md`](docs/compression.md) | 检测器压缩与逐层宽度图 |
 | [`docs/reproducibility.md`](docs/reproducibility.md) | 开源边界与复现步骤 |
 | [`results/`](results/) | 论文汇总数据的公开副本 |
 

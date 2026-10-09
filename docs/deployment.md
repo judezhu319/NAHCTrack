@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Evaluation](evaluation.md) · [Measured values](../results/jetson_replay.csv)
 
-The manuscript's deployment experiment overlaps GPU detection with CPU tracking and drawing. This note records the measured protocol. The public package supplies the tracker; the detector weights, TensorRT engine and complete display application are not included.
+The v29 manuscript's deployment experiment overlaps GPU detection with CPU tracking and drawing. The paired prerecorded-video measurement increases display throughput from **11.25 to 21.34 FPS**. This note records that measured protocol and the separate live-camera test still to be completed. The public package supplies the tracker; the detector weights, TensorRT engine and complete display application are not included.
 
 ## Recorded configuration
 
@@ -20,7 +20,7 @@ The manuscript's deployment experiment overlaps GPU detection with CPU tracking 
 | Source | Prerecorded 1280 × 720, 30 FPS road-video file |
 | Display | 960 × 540 window |
 
-Preprocessing directly resizes the image once to `640 × 640`, converts BGR to RGB and normalizes it. Decoded boxes are mapped back to the source-image coordinates. The detector confidence cutoff is `0.1`; tracking thresholds and buffer settings remain fixed across the paired runs.
+Preprocessing directly resizes the image once to `640 × 640`, converts BGR to RGB and normalizes it. Decoded boxes are mapped back to the source-image coordinates. The detector confidence cutoff is `0.1`; tracking thresholds and buffer settings remain fixed across the paired runs. The [compression note](compression.md) describes the checkpoint family; its workstation detector timings use a different device, precision and timing boundary.
 
 ## Overlap consecutive frames
 

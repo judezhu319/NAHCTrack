@@ -3,10 +3,10 @@
   <path d="M0 0H1280V7H0Z" fill="#287d6b"/>
   <g font-family="Georgia, 'Times New Roman', serif">
     <text x="56" y="62" font-size="16" letter-spacing="3" fill="#287d6b">APPEARANCE-FREE MULTI-OBJECT TRACKING</text>
-    <text x="52" y="157" font-size="92" font-weight="bold" fill="#183649">CHART</text>
-    <text x="56" y="205" font-size="27" fill="#183649">Confidence- and History-Aware</text>
-    <text x="56" y="243" font-size="27" fill="#183649">Real-Time Tracking</text>
-    <text x="56" y="290" font-size="19" fill="#60747c">Adaptive Kalman noise. Historical evidence. Stable identities.</text>
+    <text x="52" y="157" font-size="82" font-weight="bold" fill="#183649">NAHCTrack</text>
+    <text x="56" y="205" font-size="27" fill="#183649">Noise-Adaptive and</text>
+    <text x="56" y="243" font-size="27" fill="#183649">History-Calibrated Tracking</text>
+    <text x="56" y="290" font-size="19" fill="#60747c">Adaptive Kalman noise and history-calibrated association.</text>
   </g>
   <g fill="none" stroke="#d1deda" stroke-width="1.5">
     <path d="M752 64H1208M752 137H1208M752 210H1208M752 283H1208"/>

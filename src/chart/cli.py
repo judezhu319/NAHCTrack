@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import CHART, ByteTrack
+from . import NAHCTrack, CHART, ByteTrack
 
 
 FIELDS = ['frame', 'x1', 'y1', 'x2', 'y2', 'score', 'class_id']
@@ -38,14 +38,15 @@ def load_detections(path):
 
 
 def replay(frames, output, *, frame_rate=30, image_shape=(540, 960),
-           num_frames=None, method='chart'):
+           num_frames=None, method='nahctrack'):
     """Write native posterior boxes in ten-column MOT-style text."""
     final_frame = max(frames, default=0)
     if num_frames is None:
         num_frames = final_frame
     if num_frames < final_frame or num_frames < 1:
         raise ValueError('--num-frames must be positive and cover all CSV frames')
-    tracker = (CHART if method == 'chart' else ByteTrack)(frame_rate=frame_rate)
+    factory = {'nahctrack': NAHCTrack, 'chart': CHART, 'bytetrack': ByteTrack}[method]
+    tracker = factory(frame_rate=frame_rate)
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     count = 0
@@ -60,7 +61,7 @@ def replay(frames, output, *, frame_rate=30, image_shape=(540, 960),
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='chart-mot', description=__doc__)
+    parser = argparse.ArgumentParser(prog='nahctrack', description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
     track = sub.add_parser('track', help='Replay precomputed detections without model weights')
     track.add_argument('--detections', type=Path, required=True)
@@ -69,7 +70,7 @@ def main(argv=None):
     track.add_argument('--width', type=int, required=True)
     track.add_argument('--frame-rate', type=float, default=30)
     track.add_argument('--num-frames', type=int)
-    track.add_argument('--method', choices=['chart', 'bytetrack'], default='chart')
+    track.add_argument('--method', choices=['nahctrack', 'chart', 'bytetrack'], default='nahctrack')
     demo = sub.add_parser('demo', help='Run an explicitly synthetic tracking illustration')
     demo.add_argument('--output', type=Path, default=Path('runs/demo'))
     demo.add_argument('--gif', action='store_true', help='Also render GIF (install .[demo])')

@@ -1,0 +1,3 @@
+schedule,gpu_transfer_and_inference_ms,tracking_ms,screen_interval_ms,screen_interval_p95_ms,end_to_end_ms,end_to_end_p95_ms,screen_fps,source_width,source_height,network_width,network_height,precision,batch_size,value_status
+serial,41.66,25.87,88.89,97.62,87.39,97.41,11.25,1280,720,640,640,FP16,1,manuscript_reported_rounded
+frame_overlap,31.75,25.51,46.85,53.01,98.36,104.98,21.34,1280,720,640,640,FP16,1,manuscript_reported_rounded

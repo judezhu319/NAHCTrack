@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import CHART
+from . import NAHCTrack
 from .cli import FIELDS, replay
 
 
@@ -32,7 +32,7 @@ def run_demo(output, make_gif=False):
         for t, rows in frames.items():
             writer.writerows([[t, *row] for row in rows])
     replay(frames, output/'tracks.txt', num_frames=180)
-    tracker = CHART(frame_rate=30)
+    tracker = NAHCTrack(frame_rate=30)
     trails = {}
     images = []
     palette = ['#237f72', '#31649a', '#bc5138', '#9c772b']
@@ -51,7 +51,7 @@ def run_demo(output, make_gif=False):
         if make_gif and (t % 3 == 0 or t == 1):
             img = Image.new('RGB', (960, 540), '#f6f8fa')
             draw = ImageDraw.Draw(img)
-            draw.text((30, 22), 'CHART  /  tracking from detections', font=title_font, fill='#163244')
+            draw.text((30, 22), 'NAHCTrack  /  tracking from detections', font=title_font, fill='#163244')
             draw.text((30, 58), 'Synthetic illustration  |  no model weights  |  frame '+str(t), font=font, fill='#596b77')
             for y in [150, 285, 420]:
                 draw.line((25, y, 935, y), fill='#d3dce0', width=2)
@@ -71,7 +71,7 @@ def run_demo(output, make_gif=False):
             images.append(img)
     elements = ['<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">',
                 '<rect width="960" height="540" fill="#f6f8fa"/>',
-                '<g font-family="sans-serif" fill="#163244"><text x="30" y="46" font-size="26">CHART: synthetic trajectory demo</text>',
+                '<g font-family="sans-serif" fill="#163244"><text x="30" y="46" font-size="26">NAHCTrack: synthetic trajectory demo</text>',
                 '<text x="30" y="78" font-size="17">180 frames / two objects / missing and low-confidence detections</text></g>']
     for identity, points in trails.items():
         coords = ' '.join(f'{x:.2f},{y:.2f}' for x, y in points)

@@ -1,4 +1,4 @@
-"""Small detector-independent interface to the frozen CHART implementation."""
+"""Small detector-independent interface to the frozen NAHCTrack implementation."""
 from numbers import Real
 from threading import Lock
 from types import MappingProxyType
@@ -90,7 +90,7 @@ class _Tracker:
 
     @property
     def stage_counts(self) -> dict:
-        """CHART cumulative match counters; empty for native ByteTrack."""
+        """NAHCTrack cumulative match counters; empty for native ByteTrack."""
         return dict(getattr(self._backend, "stage_counts", {}))
 
     def update(self, detections, image_shape) -> np.ndarray:
@@ -117,15 +117,19 @@ class _Tracker:
         return np.asarray(rows).reshape(-1, 8).copy()
 
 
-class CHART(_Tracker):
-    """Confidence- and History-Aware Real-Time Tracking.
+class NAHCTrack(_Tracker):
+    """Noise-adaptive and history-calibrated tracking.
 
-    ``CHART()`` runs the complete paper method. For a factorial ablation use,
-    for example, ``CHART(config=TrackerConfig.from_ablation("AB"))``.
+    ``NAHCTrack()`` runs the complete paper method. For a factorial ablation use,
+    for example, ``NAHCTrack(config=TrackerConfig.from_ablation("AB"))``.
     """
 
     def __init__(self, frame_rate: float = 30, *, config: TrackerConfig | None = None):
         super().__init__(frame_rate, TrackerConfig() if config is None else config)
+
+
+# Keep the original import and class name available to existing integrations.
+CHART = NAHCTrack
 
 
 class ByteTrack(_Tracker):

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chart-mot"
-version = "0.1.0"
-description = "Confidence- and History-Aware Real-Time Tracking with detector-independent inputs"
+version = "0.2.0"
+description = "NAHCTrack: noise-adaptive, history-calibrated tracking with detector-independent inputs"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-only"
@@ -29,6 +29,7 @@ demo = ["Pillow>=10.1,<13"]
 
 [project.scripts]
 chart-mot = "chart.cli:main"
+nahctrack = "chart.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

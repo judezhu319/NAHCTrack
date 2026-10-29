@@ -1,95 +1,93 @@
 # Embedded deployment and timing
 
-[README](../README.md) · [Evaluation](evaluation.md) · [Measured values](../results/jetson_replay.csv)
+[README](../README.md) · [Evaluation](evaluation.md) · [Backend results](../results/jetson_backends.csv) · [Replay results](../results/jetson_replay.csv)
 
-The v31 manuscript's deployment experiment overlaps GPU detection with CPU tracking and drawing. The paired prerecorded-video measurement increases display throughput from **11.25 to 21.34 FPS**. This note records that measured protocol and the updated live-camera test still to be completed. The public package supplies the tracker; the detector weights, TensorRT engine and complete display application are not included.
+Deployment combines TensorRT FP16 detection with ordered NAHCTrack updates and overlap between consecutive frames. Six backend configurations quantify detector accuracy, speed, memory and energy. A three-repeat scheduling replay increases display throughput from **11.43 to 20.31 FPS**, with read-to-display latency increasing from **87.39 to 98.36 ms**. The latest manuscript also demonstrates a live 640 × 480 camera-to-display system. The public package supplies the tracker; detector weights, engines and the complete display application are not included.
 
-## Recorded configuration
+## Platform and detector benchmark
 
 | Item | Setting |
 |:--|:--|
 | Device | Jetson Orin Nano Super |
 | CPU | Six-core Arm Cortex-A78AE |
 | GPU | Ampere, 1,024 CUDA cores and 32 Tensor cores |
-| Memory | 8 GB unified memory; 7.4 GiB reported by the system |
-| System | Ubuntu 22.04, L4T R36.4.7 |
+| Memory | 8 GB unified memory |
+| System | Ubuntu 22.04 |
 | Inference runtime | TensorRT 10.3.0, CUDA 12.6.68 |
-| Operating mode | MAXN_SUPER; GPU clock limit 1.02 GHz |
-| Detector | Pruned UA-DETRAC CDFF-DETR, engine built on the device |
-| Network input | 640 × 640, FP16, batch size one |
-| Source | Prerecorded 1280 × 720, 30 FPS road-video file |
-| Display | 960 × 540 window |
+| Operating mode | MAXN_SUPER |
+| Detectors | Dataset-specific pruned CDFF-DETR checkpoints |
+| Network input | 640 × 640, batch size one |
+| Backends | PyTorch FP32, ONNX Runtime CUDA FP32, TensorRT FP32 / FP16 / INT8 / INT4 |
 
-Preprocessing directly resizes the image once to `640 × 640`, converts BGR to RGB and normalizes it. Decoded boxes are mapped back to the source-image coordinates. The detector confidence cutoff is `0.1`; tracking thresholds and buffer settings remain fixed across the paired runs. The [compression note](compression.md) describes the checkpoint family; its workstation detector timings use a different device, precision and timing boundary.
+The TensorRT engines are built on the device from the corresponding FP32 ONNX model. Detector input preprocessing is shared across the six configurations. Accuracy uses 1,044 UA-DETRAC images and 3,600 RoundaboutHD images. Detector latency uses the same 240 images per dataset and covers preprocessing, host-to-device transfer and synchronized network execution. Detector rate is the reciprocal of mean detector time.
+
+For memory and energy, four fixed decoded source frames are repeated for 60 seconds. Peak unified-memory use is MemTotal − MemAvailable, sampled every 100 ms. Energy per frame is integrated module-input-rail power divided by the completed frame count. File size denotes the PyTorch checkpoint, ONNX model or TensorRT engine as appropriate; memory is whole-device unified-memory use.
+
+### UA-DETRAC
+
+| Backend | AP50, % | AP, % | Detector time, ms | Detector rate, FPS | File, MiB | Peak memory, MiB | Energy, J/frame |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| PyTorch FP32 | 97.47 | 85.46 | 96.60 | 10.35 | 17.35 | 5007.6 | 1.6750 |
+| ONNX Runtime FP32 | 97.46 | 85.47 | 87.20 | 11.47 | 34.44 | 4383.3 | 1.2419 |
+| TensorRT FP32 | 97.48 | 85.48 | 80.08 | 12.49 | 42.19 | 4165.3 | 1.0966 |
+| **TensorRT FP16** | **97.47** | **85.32** | **36.48** | **27.41** | **21.93** | **4174.9** | **0.4763** |
+| TensorRT INT8 | 97.26 | 85.12 | 41.43 | 24.14 | 14.50 | 4131.2 | 0.5047 |
+| TensorRT INT4 | 96.60 | 79.51 | 41.62 | 24.03 | 20.75 | 4152.1 | 0.4608 |
+
+### RoundaboutHD
+
+| Backend | AP50, % | AP, % | Detector time, ms | Detector rate, FPS | File, MiB | Peak memory, MiB | Energy, J/frame |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| PyTorch FP32 | 92.06 | 83.83 | 114.68 | 8.72 | 17.49 | 4743.5 | 1.2732 |
+| ONNX Runtime FP32 | 92.05 | 83.83 | 110.38 | 9.06 | 34.92 | 4378.0 | 1.2740 |
+| TensorRT FP32 | 92.05 | 83.83 | 97.67 | 10.24 | 42.28 | 4167.0 | 1.1228 |
+| **TensorRT FP16** | **92.03** | **82.74** | **46.45** | **21.53** | **21.96** | **4130.6** | **0.5005** |
+| TensorRT INT8 | 92.05 | 82.63 | 50.50 | 19.80 | 14.36 | 4142.4 | 0.5191 |
+| TensorRT INT4 | 85.96 | 53.78 | 45.39 | 22.03 | 21.22 | 4135.9 | 0.4897 |
+
+These tables reproduce the manuscript's rounded backend results. FP16 reduces detector time by 62.2% on UA-DETRAC and 59.5% on RoundaboutHD relative to PyTorch FP32, with AP decreases of 0.14 and 1.09 percentage points. Energy per frame falls by 71.6% and 60.7%. INT8 produces smaller engine files but is slower than FP16 on both datasets. INT4 reduces RoundaboutHD detector time by a further 2.3%, at an AP loss of 28.96 points relative to FP16. FP16 therefore provides the tested accuracy–speed balance used by the display system.
 
 ## Overlap consecutive frames
 
-```text
-Serial schedule
-frame t:     [ GPU detection ][ CPU tracking + drawing ]
-frame t+1:                                             [ GPU detection ] ...
+The CPU reads and preprocesses frame n while detection of frame n−1 runs. It collects the preceding result, submits inference for frame n, and then postprocesses, tracks and draws frame n−1.
 
-Overlapped schedule
-GPU:         [ detection t ][ detection t+1 ][ detection t+2 ] ...
-CPU:                       [ track/draw t  ][ track/draw t+1 ] ...
-```
+    CPU: read/preprocess n → collect n−1 → enqueue n → postprocess/track/draw n−1
+    GPU:                       finish n−1 → transfer/infer/return n
 
-Only one inference occupies TensorRT at a time. Tracker updates remain ordered by frame, so the next frame cannot update a track before the current frame. The next image can be read and resized while the current inference runs. Repeated history calculations are reused on the CPU without changing the tracking formulas.
+Only one inference occupies the engine at a time. Tracker updates and display outputs remain in frame order. The schedule overlaps GPU work for the next frame with CPU work for the preceding frame without changing NAHCTrack's matching formulas.
 
-A 12-frame paired replay produced identical track rows for serial and overlapped scheduling on the same segment. That check verifies the tested schedule, not a claim that arbitrary asynchronous implementations will be equivalent.
+## Paired replay: throughput and latency
 
-## Paired replay measurement
+The replay uses a 1280 × 720, 30 FPS prerecorded road video, the UA-DETRAC pruned detector in TensorRT FP16, 640 × 640 network input, batch size one and a 960 × 540 display window. Video saving and trajectory trails are disabled. Each mode has **three runs**, each with **30 warm-up frames and 180 timed outputs**. All six runs completed their timed outputs.
 
-Both runs use 30 warm-up frames and 180 timed frames. The measured screen loop includes:
+The screen loop includes video reading, preprocessing, inference and transfers, box decoding, tracking, drawing and the first software window paint. Its quantities have separate boundaries:
 
-```text
-video decoding → preprocessing → network execution → box decoding
-               → tracking → drawing current boxes → window repaint
-```
+| Quantity | Boundary |
+|:--|:--|
+| GPU time, G | CUDA-event duration covering host-to-device transfer, inference and device-to-host transfer |
+| Tracking time, T | CPU association and track update, excluding inference waiting and drawing |
+| Output interval, C | Time between consecutive completed software paints |
+| Frame latency, L | Start of reading a frame to that frame's first completed software paint |
+| Display rate, F | 1000 / mean C within each run |
 
-Annotated-video saving and trajectory trails are disabled. All times below are in milliseconds.
+The table gives the mean and sample standard deviation of the three per-run statistics. P95 is calculated within each run before averaging. Each run provides 179 output intervals. FPS is averaged across the three per-run reciprocals, so it need not equal the reciprocal of the displayed mean interval.
 
-| Schedule | Network | Tracking | Stage sum | Screen interval | Interval P95 | Screen FPS |
-|:--|--:|--:|--:|--:|--:|--:|
-| Serial | 42.41 | 27.99 | 76.44 | 88.89 | 101.99 | 11.25 |
-| Frame overlap | 43.14 | 25.99 | 74.07 | 46.85 | 50.56 | 21.34 |
+| Quantity | Serial | Frame overlap |
+|:--|--:|--:|
+| GPU time G, ms | 41.66 ± 2.03 | 31.75 ± 5.75 |
+| Tracking time T, ms | 25.87 ± 0.84 | 25.51 ± 0.44 |
+| Output interval C, ms | 87.59 ± 3.52 | 49.25 ± 1.07 |
+| Output interval P95, ms | 97.62 ± 3.97 | 53.01 ± 1.50 |
+| Frame latency L, ms | 87.39 ± 3.48 | 98.36 ± 2.13 |
+| Frame latency P95, ms | 97.41 ± 3.95 | 104.98 ± 3.13 |
+| Display rate F, FPS | 11.43 ± 0.45 | 20.31 ± 0.45 |
 
-Screen throughput improves by **1.90×** while network and tracking costs stay similar. Overlap reduces the time between completed display cycles; it does not make the summed stage work disappear. The stage sum covers preprocessing, network, box decoding and tracking. It is distinct from the screen interval and from an individual frame's read-to-output latency.
+Overlap improves display throughput by **77.7%** and reduces the mean output interval by **43.8%**. The cost is a **12.6%** increase in mean frame latency and a **7.8%** increase in latency P95. GPU and CPU stage times cannot be added to obtain the output interval under overlap. The software timestamps exclude camera exposure and physical screen refresh.
 
-These are prerecorded-video measurements. They do not establish 30 FPS live-camera operation. A separate full-console run with trajectories and annotated-video saving processed 304 timed frames at 15.52 FPS overall, with 16.64 FPS over the final 30-frame window; that run uses a different output workload.
+The [replay CSV](../results/jetson_replay.csv) uses one consistent six-run measurement set; the [per-run CSV](../results/jetson_replay_runs.csv) retains all six repeat summaries. The earlier 11.25 → 21.34 FPS replay is retained in the [v31 archive](../results/archive/v31_jetson_replay.csv). Its mean interval and FPS were carried into the manuscript alongside stage and latency values from the later repeat experiment. That [manuscript transcription](../results/archive/manuscript_20261029_jetson_replay.csv) is archived separately from the consistent measurements above.
 
-## Live-camera test to be completed
+## Live-camera demonstration
 
-The manuscript reserves a separate live-camera experiment at native MJPEG capture resolutions of `640 × 480` and `1280 × 720`, keeping detector input at `640 × 640`.
+The latest manuscript includes a completed field demonstration with a camera, Jetson, pruned FP16 detector and NAHCTrack display interface. Its native camera view is 640 × 480; detector input remains 640 × 640, and outputs are mapped back to the source view for vehicle boxes and IDs.
 
-Serial and overlapped runs use the same camera mode and engine, with current boxes and IDs displayed. Use **30 warm-up frames**, then measure each run for **at least 60 seconds**, with video saving and trajectory drawing disabled. Record actual capture and display resolutions, measured input rate, timed duration, queue policy and the application's latency budget.
-
-### Throughput and latency
-
-For `N_out` completed outputs during `T` seconds, report:
-
-$$
-F_{\mathrm{out}}=\frac{N_{\mathrm{out}}}{T},\qquad
-L_i=t_i^{\mathrm{out}}-t_i^{\mathrm{read}}.
-$$
-
-The read timestamp is taken when a complete frame reaches the application; the output timestamp marks completion of its window update. This latency excludes camera exposure and physical screen refresh. Frame reading and queue waiting are included in elapsed run time. Report the P95 of the individual frame latencies, not the P95 of intervals between consecutive outputs.
-
-Use GPU events and host timestamps to delimit the stages without inserting a global synchronization barrier after each stage. Inference includes device transfers and engine execution. The means below describe work per frame; their sum is not the output interval when stages overlap.
-
-| Measurement | Boundary | Serial | Overlap |
-|:--|:--|--:|--:|
-| Preprocessing, ms | Resize, RGB conversion and normalization | Pending | Pending |
-| Inference, ms | Device transfers and TensorRT execution | Pending | Pending |
-| Detection postprocessing, ms | Box decoding and coordinate recovery | Pending | Pending |
-| CHART tracking, ms | Ordered tracker update | Pending | Pending |
-| Drawing / window update, ms | Current boxes, IDs and window update | Pending | Pending |
-| Output throughput, FPS | Completed outputs / elapsed seconds | Pending | Pending |
-| Read-to-output latency P95, ms | Per-frame read-to-window-update interval | Pending | Pending |
-| Processed / dropped frames | Counts over the timed interval | Pending | Pending |
-
-Full-rate operation requires completion throughput to sustain the measured input rate without drops or growing queues, with latency P95 within the stated application budget. The prerecorded result remains separate from this pending test.
-
-### Field images and result record
-
-Reserve two views from the same timed run: **(a)** Jetson, camera, power connection and road view; **(b)** the live interface with vehicle boxes, IDs, native input resolution and completion FPS. Record capture/display resolution, duration, processed and dropped frames, queue policy, overall FPS, serial-to-overlap speedup and read-to-output latency P95 with the images. These fields and the table above remain pending until the test is completed; a single displayed FPS reading does not represent the full timed interval.
+The field images establish the capture-to-display setup. Their instantaneous interface FPS readings are separate from the timed replay above and do not establish a full-interval live-camera throughput. A timed live-camera result should retain the capture and display resolutions, measured input rate, completed/dropped counts, duration, queue policy and read-to-paint latency P95 together.

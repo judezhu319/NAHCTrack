@@ -1,11 +1,11 @@
 """A minimal two-frame integration. Replace boxes with your detector output."""
 import numpy as np
 
-from chart import CHART
+from nahctrack import NAHCTrack
 
 
 def main():
-    tracker = CHART(frame_rate=30)
+    tracker = NAHCTrack(frame_rate=30)
     frames = [
         np.array([[120, 80, 200, 160, 0.92, 0]], dtype=np.float32),
         np.array([[124, 80, 204, 160, 0.90, 0]], dtype=np.float32),

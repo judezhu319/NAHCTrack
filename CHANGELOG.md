@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 — NAHCTrack manuscript synchronization — 2026-10-29
+
+- Adopted NAHCTrack (Noise-Adaptive and History-Calibrated Tracking) in both homepages, figures and method documentation.
+- Added `nahctrack.NAHCTrack`, `python -m nahctrack` and the `nahctrack` console command. Existing CHART imports and commands remain compatible; the tracking algorithm and defaults are unchanged.
+- Expanded the comparison to 16 configurations and 64 rows, including FastTracker and TrackTrack, with directly measured stage times and repeat statistics.
+- Added the E1 parking-region, E2 sensitivity and E3 noise-replacement results, including alternatives that exceed CIAN in HOTA.
+- Updated detector and Jetson tables, preserved distinct historical protocols, and separated completed field demonstration from quantitative replay measurements.
+- Replaced the selected paper figures and retained the synthetic demo, tests and third-party license notices.
+
+Detector weights, exported models, raw videos, private caches and manuscript drafts remain outside the release.
+
 ## Manuscript revision 31 synchronization — 2026-10-09
 
 - Added the five-detector comparison on both datasets, including seven metrics and a ten-row CSV.

@@ -2,15 +2,17 @@
 
 [README](../README.md) · [Method](method.md) · [Reproducibility](reproducibility.md)
 
-CHART operates on detections. Image decoding, detector inference, coordinate conversion and rendering belong to the calling application.
+NAHCTrack operates on detections. Image decoding, detector inference, coordinate conversion and rendering belong to the calling application.
+
+The previous `from chart import CHART` and `python -m chart` entry points remain supported and run the same implementation. The distribution name remains `chart-mot`.
 
 ## Python API
 
 ```python
 import numpy as np
-from chart import CHART, ByteTrack
+from nahctrack import NAHCTrack, ByteTrack
 
-tracker = CHART(frame_rate=30)
+tracker = NAHCTrack(frame_rate=30)
 baseline = ByteTrack(frame_rate=30)
 
 detections = np.array([
@@ -81,14 +83,14 @@ The frozen implementation uses strict score inequalities: high-score detections 
 The three paper factors can be enabled independently:
 
 ```python
-from chart import CHART, TrackerConfig
+from nahctrack import NAHCTrack, TrackerConfig
 
-tracker = CHART(frame_rate=25, config=TrackerConfig.from_ablation("AB"))
+tracker = NAHCTrack(frame_rate=25, config=TrackerConfig.from_ablation("AB"))
 ```
 
-Accepted names are `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` and `ABC`. A is CIAN, B is the complete high-score history recovery stage, and C is low-score history screening. `CHART()` selects `ABC`. `ByteTrack()` selects the matched baseline. All combinations retain the same thresholds and lifecycle settings.
+Accepted names are `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` and `ABC`. A is CIAN, B is the complete high-score history recovery stage, and C is low-score history screening. `NAHCTrack()` selects `ABC`. `ByteTrack()` selects the matched baseline. All combinations retain the same thresholds and lifecycle settings.
 
-`tracker.frame_id` reports the number of processed frames, including empty frames. `tracker.stage_counts` exposes cumulative matching counters for CHART and an empty dictionary for the native baseline. These counters describe processing activity, not evaluated ID switches or accuracy.
+`tracker.frame_id` reports the number of processed frames, including empty frames. `tracker.stage_counts` exposes cumulative matching counters for NAHCTrack and an empty dictionary for the native baseline. These counters describe processing activity, not evaluated ID switches or accuracy.
 
 ## Detection files and MOT-style output
 
@@ -104,7 +106,7 @@ frame,x1,y1,x2,y2,score,class_id
 Frame numbers are one-based integers. Rows must be ordered by frame; several detections may share a frame. Missing frame numbers are processed as empty frames. To process an empty tail after the last detection, supply the video's total frame count:
 
 ```bash
-python -m chart track \
+python -m nahctrack track \
   --detections examples/detections.csv \
   --output runs/tracks.txt \
   --height 540 --width 960 \
@@ -119,19 +121,19 @@ frame,track_id,left,top,width,height,score,class_id,-1,-1
 
 The box is converted from corner coordinates to top-left plus width/height. The class identifier is preserved in column eight. Some benchmark evaluators require that column to be `-1` or require a particular class mapping; adapt the result to the evaluator's contract instead of treating this output as ground-truth annotations.
 
-Add `--method bytetrack` to run the matched baseline on the same CSV. The default is `--method chart`.
+Add `--method bytetrack` to run the matched baseline on the same CSV. The default is `--method nahctrack`; `--method chart` is a compatible alias.
 
 ## Running the synthetic demo
 
 ```bash
-python -m chart demo --output runs/demo
+python -m nahctrack demo --output runs/demo
 ```
 
 This creates a small local sequence without a detector or model download. Its detections and output illustrate lifecycle behavior; they do not measure performance on real traffic. The optional GIF needs Pillow:
 
 ```bash
 python -m pip install -e ".[demo]"
-python -m chart demo --output runs/demo --gif
+python -m nahctrack demo --output runs/demo --gif
 ```
 
 ## Common integration errors

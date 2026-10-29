@@ -40,7 +40,7 @@ def test_num_frames_advances_trailing_empty_frames(tmp_path, monkeypatch):
         instances.append(tracker)
         return tracker
 
-    monkeypatch.setattr(cli, "CHART", factory)
+    monkeypatch.setattr(cli, "NAHCTrack", factory)
     cli.replay({1: [[10, 20, 40, 80, .9, 0]]}, tmp_path / "tracks.txt",
                num_frames=8, image_shape=(100, 200))
     assert instances[0].frame_id == 8

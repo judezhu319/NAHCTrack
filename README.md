@@ -1,169 +1,138 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="CHART — Confidence- and History-Aware Real-Time Tracking" width="100%">
+<img src="assets/banner.svg" alt="NAHCTrack — Noise-Adaptive and History-Calibrated Tracking" width="100%">
 
-**A detector-independent, appearance-free extension of ByteTrack for roadside vehicles.**
+**Appearance-free multi-object tracking for roadside vehicles.**
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Method](docs/method.md) · [Results](#reported-results) · [Ablation](docs/ablation.md) · [API](docs/api.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Method](docs/method.md) · [Results](#reported-results) · [Supplementary experiments](docs/supplementary.md) · [API](docs/api.md)
 
 </div>
 
-<p align="center"><sub>Manuscript companion · revision 31 · Python package 0.1.0</sub></p>
+<p align="center"><sub>October 29, 2026 manuscript and E1–E4 experiments · Python package 0.2.0 · AGPL-3.0</sub></p>
 
-CHART uses the confidence of the current detection and the motion history of each track to maintain vehicle identities through partial observations, scale changes and occlusion. It adds **CIAN** for adaptive Kalman noise and **HC-IoU** for history-supported association. It requires **no appearance encoder and no tracker checkpoint**.
+**NAHCTrack** combines noise-adaptive Kalman estimation (**CIAN**) with history-calibrated association (**HC-IoU**). It extends ByteTrack using detection confidence and accepted box histories, without an appearance network or a learned tracker checkpoint. The repository previously used the name CHART; the new name describes the same tracking mechanism and defaults.
 
-<p align="center">
-  <img src="assets/overview.png" alt="Paper pipeline: pruned detector, CIAN, high/low-score HC-IoU, track identities and overlapped Jetson deployment" width="100%">
-</p>
+<img src="assets/overview.png" alt="NAHCTrack pipeline: CIAN prediction, history-calibrated high- and low-confidence association, update and track management" width="100%">
 
-The diagram follows the paper from detector preparation to roadside deployment. This release provides the **tracking stage**; detector checkpoints and the deployment application remain external. The 31.9% operation reduction shown in the diagram refers to the UA-DETRAC detector pair.
-
-| Component | What it changes |
+| Component | Role |
 |:--|:--|
-| **CIAN** | Uses the last accepted innovation to adapt process noise, and detection confidence to adapt observation noise. |
-| **High-score HC-IoU** | Uses a point estimate of motion-compensated historical overlap to recover identities. |
-| **Low-score HC-IoU** | Uses an interval of historical overlap to screen weak continuations. |
+| **CIAN** | Adapts process covariance using the previous accepted innovation and observation covariance using the current detection confidence. |
+| **High-confidence HC-IoU** | Checks competing identities and recovers residual lost tracks using motion-compensated history. |
+| **Low-confidence HC-IoU** | Uses a calibrated overlap interval to screen weak continuations. |
+| **Edge deployment** | Overlaps GPU detection with ordered CPU tracking and display; the paper reports throughput and latency separately. |
 
-<details>
-<summary><strong>Explore the CIAN and HC-IoU mechanisms</strong></summary>
-
-<img src="assets/cian.png" alt="CIAN noise multipliers, confidence response and causal update order" width="100%">
-
-The ellipses illustrate covariance, not a separate association gate. Process-noise scaling changes uncertainty; confidence changes how much a matched box moves the posterior. The diagram abbreviates process-noise scaling; the exact rule applies clipping both before and after the small-box factor, as specified in the [method equations](docs/method.md). With prediction 100, observation 110 and both baseline variances equal to 4, confidence 0.2 yields 104.17 and confidence 0.9 yields 105.88.
-
-<img src="assets/history.png" alt="Motion-compensated historical overlap and the two calibrated association stages" width="100%">
-
-High scores use point support for identity recovery; low scores use interval support to screen weak continuations. See the [equations and code map](docs/method.md).
-
-</details>
-
-The public package contains the tracker, a matched ByteTrack baseline, detection-file inference, a synthetic demo and tests. **Detector weights, detector training data, source videos and private detection caches are not included.** Any detector can supply boxes in the documented format.
+This repository releases the tracking implementation, a matched ByteTrack baseline, tests, aggregate results and selected paper figures. **Detector weights, exported models, source videos, private detection caches and the deployment application are not distributed.** Your detector supplies boxes through the documented interface.
 
 ## Quick start
 
-Use Python 3.10 or later in a clean virtual environment. From the repository directory:
+Use Python 3.10 or later. From the cloned repository:
 
 ```bash
 python -m pip install -e .
-python -m chart demo --output runs/demo
+python -m nahctrack demo --output runs/demo
 ```
 
-The demo generates synthetic detections, track results and an SVG preview locally. Optional animated output:
+For an animated synthetic example:
 
 ```bash
 python -m pip install -e ".[demo]"
-python -m chart demo --output runs/demo --gif
+python -m nahctrack demo --output runs/demo --gif
 ```
 
-<p align="center">
-  <img src="assets/synthetic_demo.gif" alt="Synthetic detections and CHART track identities over time" width="780">
-  <br><sub>Synthetic demonstration of the input/output workflow; it is not a benchmark sequence or evidence of tracking accuracy.</sub>
-</p>
+<p align="center"><img src="assets/synthetic_demo.gif" alt="Synthetic detection and NAHCTrack identity demonstration" width="780"><br><sub>Synthetic input/output example; not a traffic benchmark.</sub></p>
 
-### Use your own detector
+### Use your detector
 
 ```python
 import numpy as np
-from chart import CHART
+from nahctrack import NAHCTrack
 
-tracker = CHART(frame_rate=30)
-
-# One row per detection: x1, y1, x2, y2, confidence, class_id.
-# Coordinates are pixels in the original image, not normalized values.
+tracker = NAHCTrack(frame_rate=30)
+# x1, y1, x2, y2, confidence, class_id in original-image pixels.
 detections = np.array([[120, 80, 200, 160, 0.92, 0]], dtype=np.float32)
 tracks = tracker.update(detections, image_shape=(540, 960))
-# Each row: x1, y1, x2, y2, track_id, confidence, class_id, detection_index.
+# Output: x1, y1, x2, y2, track_id, confidence, class_id, detection_index.
 ```
 
-Call `update` once for **every frame**, including frames with no detections. Use `tracker.reset()` at the start of a new video. Association is class-agnostic; select the target classes before passing detections if cross-class matches would be inappropriate. See the [full input and output contract](docs/api.md).
-
-### Track a detection file
+Call `update` for every frame, including empty frames, and `reset()` for a new video. Association is class-agnostic; select the target classes before tracking. The [API guide](docs/api.md) covers lifecycle behavior and coordinate conversion.
 
 ```bash
-python -m chart track \
-  --detections examples/detections.csv \
-  --output runs/tracks.txt \
-  --height 540 --width 960 \
-  --frame-rate 30 --num-frames 180
+python -m nahctrack track --detections examples/detections.csv --output runs/tracks.txt --height 540 --width 960 --frame-rate 30 --num-frames 180
 ```
 
-The CSV header is `frame,x1,y1,x2,y2,score,class_id`. Frame numbers start at one. The command writes ten-column MOT-style results; [API documentation](docs/api.md#detection-files-and-mot-style-output) explains empty frames and class labels.
+The CSV header is `frame,x1,y1,x2,y2,score,class_id`; frames start at one. Existing `from chart import CHART`, `python -m chart` and `chart-mot` integrations remain supported. The installable distribution retains the name `chart-mot`; no PyPI publication is claimed.
 
 ## Reported results
 
-The manuscript evaluates four UA-DETRAC sequences and four RoundaboutHD camera views, each with CDFF-DETR and its pruned variant. The entries below are **ByteTrack → CHART**; arrows indicate the preferred metric direction.
+The current manuscript compares **16 tracker configurations**, two detectors and two datasets. The main evaluation uses four UA-DETRAC sequences and four RoundaboutHD views. Entries below show **ByteTrack → NAHCTrack**.
 
 | Dataset | Detector | HOTA ↑ | IDF1 ↑ | ID switches ↓ |
 |:--|:--|--:|--:|--:|
 | UA-DETRAC | CDFF-DETR | 73.74 → **76.64** | 89.62 → **92.15** | 7 → **3** |
-| UA-DETRAC | CDFF-DETR, pruned | 75.85 → **78.70** | 91.10 → **94.19** | 2 → **0** |
+| UA-DETRAC | Pruned CDFF-DETR | 75.85 → **78.70** | 91.10 → **94.19** | 2 → **0** |
 | RoundaboutHD | CDFF-DETR | 45.06 → **47.72** | 45.69 → **48.50** | 109 → **73** |
-| RoundaboutHD | CDFF-DETR, pruned | 44.76 → **47.54** | 45.01 → **48.14** | 110 → **71** |
+| RoundaboutHD | Pruned CDFF-DETR | 44.76 → **47.54** | 45.01 → **48.14** | 110 → **71** |
 
-HOTA and IDF1 are percentages, macro-averaged over four sequences or cameras; ID switches are summed. CHART improves ByteTrack in all four settings and has the fewest switches among the 14 compared configurations, with one tie. This does not mean it leads every tracker in HOTA or IDF1. The views were used during method development; these are internal-validation results.
+HOTA and IDF1 are percentages averaged equally over four sequences; IDSW is summed. NAHCTrack reduces switches by **35.5% in total relative to ByteTrack** and achieves the lowest switch count in all four comparisons, including ties. Its main advantage is identity continuity; other methods achieve higher HOTA or IDF1 in several settings. These selected views were used during method development.
 
-The corresponding changes relative to ByteTrack make the accuracy–time trade-off explicit:
+<img src="assets/comparison.png" alt="Sixteen tracker configurations: mean processing time versus IDF1, with bubble size encoding identity switches" width="100%">
 
-| Setting | Δ HOTA (pp) | Δ IDF1 (pp) | Δ ID switches | Δ time (ms/frame) |
+The plot uses total measured processing time on a logarithmic axis, IDF1 vertically and bubble size for IDSW. Hollow/filled markers distinguish methods without/with ReID. StrongSORT++ includes amortized offline AFLink/GSI. The [full results](docs/results.md) and [64-row CSV](results/tracker_comparison.csv) retain every method, including FastTracker and TrackTrack.
+
+### Detection and tracking costs
+
+| Setting | Detector (ms/frame) | Tracker (ms/frame) | Total (ms/frame) | Rate (FPS) |
 |:--|--:|--:|--:|--:|
-| UA · CDFF-DETR | +2.90 | +2.53 | −4 | +18.10 |
-| UA · pruned | +2.85 | +3.09 | −2 | +17.21 |
-| RoundaboutHD · CDFF-DETR | +2.66 | +2.81 | −36 | +71.76 |
-| RoundaboutHD · pruned | +2.78 | +3.13 | −39 | +70.32 |
+| UA · CDFF-DETR | 39.56 | 11.37 | 51.35 | 19.5 |
+| UA · pruned | 35.60 | 11.31 | 47.33 | 21.1 |
+| RoundaboutHD · CDFF-DETR | 48.12 | 73.55 | 122.01 | 8.2 |
+| RoundaboutHD · pruned | 44.54 | 72.91 | 117.82 | 8.5 |
 
-On the measured workstation, CHART runs at 19.5/21.1 FPS on UA-DETRAC and 8.2/8.5 FPS on RoundaboutHD with the original/pruned detector, below the source rates of 25/15 FPS. The Jetson throughput experiment below measures a separate overlapped pipeline.
+These are NAHCTrack workstation measurements. Detection includes preprocessing, inference and postprocessing; tracking includes the tracker call and result formatting. Total time also includes the small gaps between stages. The [timing table](results/timing_stages.csv) reports all methods and repeat-level standard deviations. Online measurements exclude decoding, drawing and disk output. Historical and newly measured batches have different thread settings, documented in the [protocol](docs/evaluation.md); total-time differences are not all tracker overhead.
+
+### What the supplementary experiments show
+
+| Experiment | Main observation | Data |
+|:--|:--|:--|
+| **E1 · Parking-region evaluation** | On pruned RoundaboutHD, fixed static-output filtering changes NAHCTrack MOTA from −93.52 to 55.31 and IDF1 from 48.14 to 74.51, while IDSW remains 71. This changes the evaluation scope, not the tracker. | [Original](results/parking_original.csv) · [Filtered](results/parking_filtered.csv) |
+| **E2 · Parameter sensitivity** | Six one-at-a-time sweeps retain the original defaults. Nearby process-noise caps are stable; no single setting maximizes every metric. | [70 rows](results/sensitivity.csv) |
+| **E3 · Noise replacement** | With association fixed, CIAN has the fewest RoundaboutHD switches (71). NSA-KF and DANKF-style yield higher HOTA; all five alternatives are reported. | [10 rows](results/noise_ablation.csv) |
+| **E4 · Stage timing** | Directly measured detection and tracking stages separate detector costs from association overhead. StrongSORT++ retains its complete-sequence offline timing. | [64 rows](results/timing_stages.csv) |
+
+[Read the protocols and full interpretation](docs/supplementary.md) · [Eight-combination component ablation](docs/ablation.md)
 
 <details>
-<summary><strong>View the four-way identity–accuracy–time comparison</strong></summary>
+<summary><strong>CIAN, HC-IoU and sensitivity figures</strong></summary>
 
-<img src="assets/comparison.png" alt="Four 3D comparisons of ID switches, IDF1 and total processing time" width="100%">
+<img src="assets/cian.png" alt="Standardized innovation, confidence response and causal CIAN update order" width="100%">
+<img src="assets/history.png" alt="Historical overlap, reliability and high- and low-confidence association" width="100%">
+<img src="assets/sensitivity.png" alt="Six parameter sweeps on UA-DETRAC and RoundaboutHD" width="100%">
 
-The red volume marks configurations jointly dominated by CHART on the three plotted axes, with at least one strict improvement. StrongSORT++ (†) includes full-sequence AFLink/GSI post-processing; that time is not online latency.
+The [method note](docs/method.md) defines the symbols and maps them to the implementation. Sensitivity timings come from their own measurement batch; the documented repeat variation is retained.
 
 </details>
 
-[Full 14-configuration comparison](docs/results.md) · [All 56 comparison rows](results/tracker_comparison.csv) · [Evaluation and timing](docs/evaluation.md) · [Reproduction scope](docs/reproducibility.md)
+## Embedded deployment
 
-### What each module contributes
+The latest manuscript includes six inference backends on **Jetson Orin Nano Super**. With a `640 × 640`, batch-one input, TRT FP16 achieves **27.41 / 21.53 detector FPS** on the UA-DETRAC / RoundaboutHD models. Compared with PyTorch FP32, detector time falls by **62.2% / 59.5%** and energy per frame by **71.6% / 60.7%**, with AP changes of **−0.14 / −1.09 points**. [All 12 backend results](results/jetson_backends.csv).
 
-The eight-combination ablation separates **A: CIAN**, **B: high-score HC-IoU** and **C: low-score HC-IoU**. A alone raises HOTA by 0.84–2.19 points. Adding B to A reduces switches from 6→3, 1→0, 105→74 and 105→71 across the four settings. Adding C to AB raises HOTA by 0.30–0.76 points and raises IDF1 in all four settings.
+<img src="assets/schedule.png" alt="Serial and overlapped frame scheduling, GPU transfers, CPU tracking and display timing" width="100%">
 
-ABC gives the highest HOTA and IDF1 among the eight combinations, including ties. The minimum switch count need not belong to ABC: on RoundaboutHD with the original detector, B alone gives 71 switches and ABC gives 73. [Read the complete ablation and its interpretation](docs/ablation.md).
+In the same-batch, three-repeat 720p replay experiment, overlap raises display throughput from **11.43 to 20.31 FPS**, while mean per-frame latency increases from **87.39 to 98.36 ms**. Earlier replay values are archived separately. The manuscript also demonstrates roadside capture, tracking and display at `640 × 480`; that field demonstration is distinct from the timed replay. [Hardware, measurement boundaries and latency table](docs/deployment.md).
 
-### Detector compression
-
-The paper compares **YOLOv8s, YOLO11s, RT-DETR-R18, CDFF-DETR and pruned CDFF-DETR** on both datasets. For the UA-DETRAC pair, 41 of 149 aligned layers are narrower and operations fall by **31.9%**; the RoundaboutHD reduction is **25.9%**, with a Faster_Block/CGLU architecture change also present in that pair.
-
-| Dataset | CDFF-DETR → pruned detector time (ms) | Time reduction | Detection AP change (pp) |
-|:--|--:|--:|--:|
-| UA-DETRAC | 39.27 → 35.43 | 9.8% | +0.27 |
-| RoundaboutHD | 31.14 → 23.93 | 23.2% | −0.50 |
-
-These detector-only measurements use the historical five-model benchmark: preprocessing, inference and postprocessing, with 240 observations per model. They are a separate batch from the complete tracking timings above. Changes are calculated before rounding. YOLO models use fewer operations and have lower detector latency; the compression gains are relative to unpruned CDFF-DETR. [All ten detector configurations, validation input sizes and layer profile](docs/compression.md) · [Detector comparison CSV](results/detector_comparison.csv).
-
-## Deployment
-
-On a Jetson Orin Nano Super, overlapping GPU detection of the next frame with CPU tracking and drawing of the current frame raises measured screen throughput from **11.25 to 21.34 FPS**. This paired experiment uses a prerecorded **1280 × 720** video, **640 × 640** FP16 detector input and batch size one. It includes decoding and display; it is a different protocol from the workstation detection-plus-tracking timings.
-
-Live-camera measurements and field photographs are pending. The revision 31 protocol uses **30 warm-up frames and at least 60 seconds per run**, reports output throughput and read-to-output latency P95 separately, and records processed/dropped frames and queue policy. The detector engine and application are not included in this tracker release. The [deployment note](docs/deployment.md) gives the scheduling design, measured replay times and field-test record.
+Detector compression is described in the [compression note](docs/compression.md). Its current manuscript table and the archived v31 profiler have different reported operation counts; they are kept separate rather than combined into a single derived speedup.
 
 ## Repository guide
 
-| Path | Contents |
+| Location | Contents |
 |:--|:--|
-| [`src/chart/`](src/chart/) | Public API and tracking implementation |
-| [`examples/`](examples/) | Small synthetic detection input |
-| [`tests/`](tests/) | Executable tracker checks |
-| [`docs/method.md`](docs/method.md) | CIAN, HC-IoU and a code map |
-| [`docs/api.md`](docs/api.md) | Integration, file formats and lifecycle behavior |
-| [`docs/evaluation.md`](docs/evaluation.md) | Dataset, metric and timing definitions |
-| [`docs/results.md`](docs/results.md) | Complete 14-configuration comparison |
-| [`docs/ablation.md`](docs/ablation.md) | Eight combinations and module-level evidence |
-| [`docs/compression.md`](docs/compression.md) | Five-detector comparison, compression and layer-width profile |
-| [`docs/reproducibility.md`](docs/reproducibility.md) | Release scope and reproduction steps |
-| [`results/`](results/) | Aggregate numbers reported in the manuscript |
-
-For exact reference regression, use the tested dependency versions before running the checks:
+| [`src/nahctrack/`](src/nahctrack/) | Current public import and module entry point |
+| [`src/chart/`](src/chart/) | Shared tracking implementation and compatible legacy entry point |
+| [`docs/method.md`](docs/method.md), [`docs/api.md`](docs/api.md) | Equations, code map and integration |
+| [`docs/results.md`](docs/results.md), [`docs/supplementary.md`](docs/supplementary.md) | Main comparison and E1–E4 experiments |
+| [`docs/reproducibility.md`](docs/reproducibility.md) | Included components, external inputs and reproduction steps |
+| [`results/`](results/) | Aggregate data and measurement definitions |
+| [`tests/`](tests/) | Reference regression, API and CLI checks |
 
 ```bash
 python -m pip install -r configs/requirements-tested.txt
@@ -173,8 +142,6 @@ python -m pytest
 
 ## Manuscript and acknowledgment
 
-**CHART: Confidence- and History-Aware Real-Time Tracking for Roadside Vehicles**
+**NAHCTrack — Noise-Adaptive and History-Calibrated Tracking** accompanies the manuscript on real-time roadside vehicle tracking through noise adaptation and history-calibrated association. Publication metadata and a public paper link will be added when available.
 
-The manuscript is being prepared for publication. A public paper link and verified citation metadata will be added when available.
-
-CHART builds on [ByteTrack](https://github.com/FoundationVision/ByteTrack) and the [BoxMOT](https://github.com/mikel-brostrom/boxmot) implementation lineage. ByteTrack is distributed under the MIT license; the included BoxMOT-derived code is subject to AGPL-3.0. This repository is released under [AGPL-3.0](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and retained notices.
+The implementation builds on [ByteTrack](https://github.com/FoundationVision/ByteTrack) and the [BoxMOT](https://github.com/mikel-brostrom/boxmot) lineage. The repository is released under [AGPL-3.0](LICENSE), with retained MIT ByteTrack and other [third-party notices](THIRD_PARTY_NOTICES.md).

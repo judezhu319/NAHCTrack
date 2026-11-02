@@ -159,7 +159,9 @@ python -m nahctrack track --detections examples/detections.csv --output runs/tra
 
 ## CDFF-DETR 检测器
 
-仓库保留用于两套原始 **CDFF-DETR 检测器（每套约 12.3M 参数）**的可选推理接口，分别对应 UA-DETRAC 和 RoundaboutHD。**不分发检测器权重。** 运行时需自行提供兼容的本地 ONNX 模型，也可直接使用上面的检测结果文件接口。
+**论文使用的自研 CDFF-DETR 检测器权重暂未开源。** 现阶段，你可以选用开源目标检测模型，在相应数据集上训练后，通过上面的检测结果文件接口接入 NAHCTrack。后续我们计划在本仓库中加入自研检测模型。
+
+仓库保留用于两套原始 **CDFF-DETR 检测器（每套约 12.3M 参数）**的可选推理接口，分别对应 UA-DETRAC 和 RoundaboutHD。使用以下命令时，需自行提供兼容的本地 ONNX 模型。
 
 ```bash
 python -m pip install -e ".[detector]"

@@ -159,7 +159,9 @@ python -m nahctrack track --detections examples/detections.csv --output runs/tra
 
 ## CDFF-DETR detectors
 
-The repository includes an optional inference adapter for the two original **CDFF-DETR detectors, approximately 12.3M parameters each**, used for UA-DETRAC and RoundaboutHD. **Detector weights are not distributed.** Supply a compatible local ONNX model, or use the detection-file interface above.
+**The weights of our CDFF-DETR detectors used in the paper are not yet publicly released.** In the meantime, you can train an open-source object detector on the corresponding datasets and feed its detections into NAHCTrack through the detection-file interface above. We plan to add our own detector to this repository in a future update.
+
+The repository includes an optional inference adapter for the two original **CDFF-DETR detectors, approximately 12.3M parameters each**, used for UA-DETRAC and RoundaboutHD. The command below requires a compatible local ONNX model.
 
 ```bash
 python -m pip install -e ".[detector]"

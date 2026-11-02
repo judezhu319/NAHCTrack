@@ -1,6 +1,8 @@
 # Local CDFF-DETR inference
 
-The optional adapter runs compatible local FP32 ONNX exports of the original CDFF-DETR detectors. The two source checkpoints used in the experiments have **12,310,280 parameters** each. **Detector weights are not distributed by this repository.** The adapter contains inference code, not a model or a detector-training pipeline.
+**The weights of our CDFF-DETR detectors used in the paper are not yet publicly released.** You can train an open-source object detector on the corresponding datasets and pass its detections to NAHCTrack using the [detection-file interface](reproducibility.md). We plan to add our own detector to this repository in a future update.
+
+The optional adapter runs compatible local FP32 ONNX exports of the original CDFF-DETR detectors. The two source checkpoints used in the experiments have **12,310,280 parameters** each. The adapter contains inference code, not a model or a detector-training pipeline.
 
 | Model preset | Training dataset | Detector classes | Default tracking input |
 |:--|:--|:--|:--|

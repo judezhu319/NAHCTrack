@@ -2,7 +2,7 @@
 
 **面向路侧车辆的噪声自适应与历史校准跟踪。**
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [方法](docs/method.md) · [检测器](docs/detectors.md) · [实验结果](docs/results.md) · [API](docs/api.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [方法](docs/method.md) · [检测器](docs/detectors.md) · [剪枝](docs/pruning.md) · [实验结果](docs/results.md) · [API](docs/api.md)
 
 NAHCTrack 在 ByteTrack 上结合 **CIAN** 与 **HC-IoU**：前者自适应调整卡尔曼过程噪声和观测噪声，后者利用已接受的检测框历史校准关联。跟踪器不需要外观网络或额外训练的跟踪权重。
 
@@ -159,16 +159,32 @@ python -m nahctrack track --detections examples/detections.csv --output runs/tra
 
 ## CDFF-DETR 检测器
 
-**论文使用的自研 CDFF-DETR 检测器权重暂未开源。** 现阶段，你可以选用开源目标检测模型，在相应数据集上训练后，通过上面的检测结果文件接口接入 NAHCTrack。后续我们计划在本仓库中加入自研检测模型。
+两套原始 **CDFF-DETR 检测器（每套 12,310,280 参数）**以 FP32 ONNX 格式提供，见 [Releases](https://github.com/judezhu408/NAHCTrack/releases/tag/cdff-detr-v1)。每个文件均包含训练权重和推理计算图。
 
-仓库保留用于两套原始 **CDFF-DETR 检测器（每套约 12.3M 参数）**的可选推理接口，分别对应 UA-DETRAC 和 RoundaboutHD。使用以下命令时，需自行提供兼容的本地 ONNX 模型。
+| 数据集 | 原始模型 | 输入 |
+|:--|:--|:--|
+| UA-DETRAC | [cdff_detr_ua.onnx](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_ua.onnx) | 640 × 640，batch 1 |
+| RoundaboutHD | [cdff_detr_roundhd.onnx](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_roundhd.onnx) | 640 × 640，batch 1 |
+
+将所需文件下载至 `weights/`，即可运行：
 
 ```bash
 python -m pip install -e ".[detector]"
-python examples/track_video.py --weights /path/to/local_model.onnx --dataset ua --source input.mp4 --output runs/tracks.txt
+python examples/track_video.py --weights weights/cdff_detr_ua.onnx --dataset ua --source input.mp4 --frame-rate 30 --output runs/tracks.txt
 ```
 
-使用兼容的 RoundaboutHD 模型时，指定 `--dataset roundhd`。模型接口、预处理与输出格式见[检测器说明](docs/detectors.md)。
+RoundaboutHD 使用 `weights/cdff_detr_roundhd.onnx`、`--dataset roundhd` 和 `--frame-rate 15`。UA 论文复现实验中的跟踪参数为 30，其源视频帧率为 25 FPS。预处理、类别与下载方法见[检测器说明](docs/detectors.md)。其他检测器也可以通过检测数组或 CSV 文件接入同一跟踪接口。
+
+## LAMP + DepGraph 剪枝
+
+[LAMP](https://openreview.net/forum?id=H6ATjJ0TKdf) 提供层自适应的重要性评分，[DepGraph](https://openaccess.thecvf.com/content/CVPR2023/html/Fang_DepGraph_Towards_Any_Structural_Pruning_CVPR_2023_paper.html) 协调存在依赖关系的层进行结构化剪枝。仓库提供基于 [Torch-Pruning](https://github.com/VainF/Torch-Pruning) 的[通用 PyTorch 示例](examples/prune_lamp_depgraph.py)，演示两者的组合。
+
+```bash
+python -m pip install -e ".[pruning]"
+python examples/prune_lamp_depgraph.py
+```
+
+[剪枝说明](docs/pruning.md)介绍方法并给出原始论文链接。示例采用小型残差网络，不包含 CDFF-DETR 的层选择或具体剪枝方案，也不提供剪枝后的检测器权重。
 
 ## 开发与引用
 

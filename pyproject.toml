@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chart-mot"
-version = "0.4.0"
+version = "0.4.1"
 description = "NAHCTrack: noise-adaptive, history-calibrated tracking with detector-independent inputs"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -27,6 +27,7 @@ dependencies = [
 dev = ["pytest>=8.3.5,<10", "Pillow>=10.1,<13", "build>=1.2,<2"]
 demo = ["Pillow>=10.1,<13"]
 detector = ["onnxruntime>=1.20,<2"]
+pruning = ["torch>=2.5,<3", "torch-pruning==1.6.1"]
 
 [project.scripts]
 chart-mot = "chart.cli:main"

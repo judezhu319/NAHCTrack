@@ -19,7 +19,7 @@ The axes show IDSW, HOTA and IDF1; projections retain the actual metric position
 
 Across the four settings, NAHCTrack reduces IDSW from 204 to 138 (32.4%) and improves HOTA by 5.82–9.00 percentage points. It leads HOTA, AssA and IDF1 on pruned UA-DETRAC and both RoundaboutHD settings. On RoundaboutHD, MotionTrack has fewer switches (55/56 versus 67/69), while SparseTrack and TrackSSM have higher MOTA.
 
-NAHCTrack's tracking times are 13.14/13.22 ms on UA-DETRAC and 36.26/36.13 ms on RoundaboutHD (original/pruned). These exclude detection, decoding and display. Both original- and pruned-detector experiments remain part of the reported comparison; detector weights are not distributed.
+NAHCTrack's tracking times are 13.14/13.22 ms on UA-DETRAC and 36.26/36.13 ms on RoundaboutHD (original/pruned). These exclude detection, decoding and display. Both original- and pruned-detector experiments remain part of the reported comparison. The two original models are available through the [detector guide](detectors.md); pruned weights are not distributed.
 
 ## Component ablation
 

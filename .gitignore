@@ -1,4 +1,4 @@
-# Detector weights and private experiment inputs are not distributed.
+# Model downloads belong in Release assets, not the source tree.
 *.pt
 *.pth
 *.ckpt

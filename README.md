@@ -2,7 +2,7 @@
 
 **Noise-Adaptive and History-Calibrated Tracking for roadside vehicles.**
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Method](docs/method.md) · [Detectors](docs/detectors.md) · [Results](docs/results.md) · [API](docs/api.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Method](docs/method.md) · [Detectors](docs/detectors.md) · [Pruning](docs/pruning.md) · [Results](docs/results.md) · [API](docs/api.md)
 
 NAHCTrack extends ByteTrack with **CIAN**, which adapts Kalman process and observation noise, and **HC-IoU**, which calibrates association using accepted box histories. The tracker needs no appearance network or learned tracker weights.
 
@@ -159,16 +159,32 @@ python -m nahctrack track --detections examples/detections.csv --output runs/tra
 
 ## CDFF-DETR detectors
 
-**The weights of our CDFF-DETR detectors used in the paper are not yet publicly released.** In the meantime, you can train an open-source object detector on the corresponding datasets and feed its detections into NAHCTrack through the detection-file interface above. We plan to add our own detector to this repository in a future update.
+The two original **CDFF-DETR detectors, 12,310,280 parameters each**, are available as FP32 ONNX models in [Releases](https://github.com/judezhu408/NAHCTrack/releases/tag/cdff-detr-v1). Each file includes the trained weights and inference graph.
 
-The repository includes an optional inference adapter for the two original **CDFF-DETR detectors, approximately 12.3M parameters each**, used for UA-DETRAC and RoundaboutHD. The command below requires a compatible local ONNX model.
+| Dataset | Original model | Input |
+|:--|:--|:--|
+| UA-DETRAC | [cdff_detr_ua.onnx](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_ua.onnx) | 640 × 640, batch 1 |
+| RoundaboutHD | [cdff_detr_roundhd.onnx](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_roundhd.onnx) | 640 × 640, batch 1 |
+
+Download the required file to `weights/`, then run:
 
 ```bash
 python -m pip install -e ".[detector]"
-python examples/track_video.py --weights /path/to/local_model.onnx --dataset ua --source input.mp4 --output runs/tracks.txt
+python examples/track_video.py --weights weights/cdff_detr_ua.onnx --dataset ua --source input.mp4 --frame-rate 30 --output runs/tracks.txt
 ```
 
-For a compatible RoundaboutHD model, use `--dataset roundhd`. The [detector guide](docs/detectors.md) describes the required model interface, preprocessing and outputs.
+For RoundaboutHD, use `weights/cdff_detr_roundhd.onnx`, `--dataset roundhd` and `--frame-rate 15`. The UA reproduction setting is 30; its source videos are 25 FPS. See the [detector guide](docs/detectors.md) for preprocessing, classes and download instructions. Other detectors can supply detection arrays or CSV files through the same tracker interface.
+
+## LAMP + DepGraph pruning
+
+[LAMP](https://openreview.net/forum?id=H6ATjJ0TKdf) provides layer-adaptive importance scoring; [DepGraph](https://openaccess.thecvf.com/content/CVPR2023/html/Fang_DepGraph_Towards_Any_Structural_Pruning_CVPR_2023_paper.html) coordinates structural changes across dependent layers. A small [PyTorch example](examples/prune_lamp_depgraph.py) demonstrates their combination using [Torch-Pruning](https://github.com/VainF/Torch-Pruning).
+
+```bash
+python -m pip install -e ".[pruning]"
+python examples/prune_lamp_depgraph.py
+```
+
+The [pruning guide](docs/pruning.md) explains the method and links the original papers. The example uses a small residual network; it does not contain CDFF-DETR layer selections or its pruning recipe. Pruned detector weights are not distributed.
 
 ## Development and citation
 

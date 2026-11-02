@@ -38,6 +38,8 @@ HOTA takes the square root of detection accuracy × association accuracy at each
 
 ## Tracker settings
 
+For paper reproduction, the tracker parameter is `frame_rate=30` on UA-DETRAC and `frame_rate=15` on RoundaboutHD. The UA setting differs from the source video's 25 FPS and determines the lost-track buffer; retain the experiment setting when comparing with the reported results.
+
 The manuscript compares 22 configurations: 12 without ReID and 10 with ReID. The included ByteTrack baseline uses the same 0.65 high-confidence split and lifecycle as NAHCTrack, with A/B/C disabled. Current NAHCTrack uses history capacity 16, four self-check samples, competitor support 0.3, observation exponent 64, process-noise minimum 0.125 and observation-noise minimum 0.001, without small-target damping. Other trackers retain their evaluated configurations.
 
 ReID configurations use VeRi-776 FastReID SBS-R50-IBN features. TrackSSM uses the authors' MOT17 motion-network weights without ReID. SU-T uses the official SUT_UKF branch without ReID. SRITrack uses its online association and camera-motion compensation with the shared vehicle ReID model, without sports-domain PTA retraining. These comparison-model weights are not distributed here.

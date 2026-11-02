@@ -25,9 +25,17 @@ implementation is retained and checked against the frozen reference fixture.
 Historical internal helper names remain to avoid a broad algorithm refactor;
 they do not enable STE or GCD in the published CHART configuration.
 
-The optional CDFF-DETR inference adapter uses ONNX Runtime with locally supplied
-models. The experiment models were exported from the project's customized
+The optional CDFF-DETR inference adapter uses ONNX Runtime. The two original
+trained inference models are distributed as Release assets under AGPL-3.0.
+They were exported from the project's customized
 Ultralytics RT-DETR implementation; see [Ultralytics](https://github.com/ultralytics/ultralytics).
 ONNX Runtime is a separately installed dependency under its own license.
-Detector weights, raw dataset images, videos, ground-truth annotations and
-unpublished manuscript drafts are not distributed.
+Pruned detector weights, raw dataset images, videos, ground-truth annotation sets
+and unpublished manuscript drafts are not distributed.
+
+The optional LAMP + DepGraph example uses the separately installed
+[Torch-Pruning](https://github.com/VainF/Torch-Pruning) library (MIT). Its
+`LAMPImportance` implements layer-adaptive scoring on dependency groups. The
+original LAMP paper studies unstructured pruning; the example uses this library's
+group-wise structural adaptation. Paper links and attribution are in the
+[pruning guide](docs/pruning.md). No upstream pruning library source is vendored.

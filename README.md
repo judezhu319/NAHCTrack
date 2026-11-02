@@ -6,7 +6,122 @@
 
 NAHCTrack extends ByteTrack with **CIAN**, which adapts Kalman process and observation noise, and **HC-IoU**, which calibrates association using accepted box histories. The tracker needs no appearance network or learned tracker weights.
 
+## Key results
+
+<img src="assets/comparison.png" alt="IDSW, HOTA and IDF1 for 22 tracker configurations in four dataset-detector settings" width="100%">
+
+The red open star denotes NAHCTrack. Rows show UA-DETRAC and RoundaboutHD; columns show original and pruned CDFF-DETR. The shaded region has no fewer switches and no higher HOTA or IDF1 than NAHCTrack. Against the included ByteTrack baseline, HOTA improves by 5.82–9.00 percentage points across the four settings, and total IDSW falls from 204 to 138.
+
+## Method overview
+
 <img src="assets/overview.png" alt="NAHCTrack: noise-adaptive prediction and history-calibrated association" width="100%">
+
+See the [method guide](docs/method.md) for the correspondence between the implementation and equations.
+
+## Benchmark tables
+
+Both tables retain all 22 tracker configurations and both detector settings from the manuscript. NAHCTrack and the included ByteTrack baseline receive the same detections.
+
+### UA-DETRAC
+
+Each cell reports **original / pruned CDFF-DETR**. † uses ReID.
+
+| Tracker | HOTA ↑ | AssA ↑ | MOTA ↑ | IDF1 ↑ | IDSW ↓ | ms/frame ↓ |
+|:--|--:|--:|--:|--:|--:|--:|
+| SORT | 77.20 / 77.70 | 75.82 / 76.34 | 91.78 / 91.52 | 91.29 / 91.28 | 28 / 24 | 1.41 / 1.22 |
+| **ByteTrack** | 74.59 / 77.01 | 74.85 / 77.86 | 83.78 / 85.97 | 90.77 / 93.10 | 5 / 2 | 2.11 / 1.95 |
+| OC-SORT | **82.06** / 82.54 | **81.96** / 82.34 | **92.17** / **92.04** | **94.65** / 94.60 | 6 / 3 | 2.10 / 2.17 |
+| MotionTrack | 76.24 / 79.20 | 74.65 / 77.90 | 86.29 / 88.93 | 88.87 / 90.61 | 5 / 1 | 2.62 / 2.19 |
+| Hybrid-SORT | 78.77 / 80.86 | 79.63 / 80.83 | 86.44 / 89.49 | 92.99 / 93.52 | 11 / 3 | 2.82 / 2.77 |
+| SFSORT | 79.58 / 80.91 | 79.03 / 79.63 | 89.42 / 91.33 | 92.38 / 92.18 | 16 / 20 | **0.90** / **0.76** |
+| BoostTrack | 74.16 / 78.37 | 75.24 / 78.30 | 80.64 / 87.95 | 88.67 / 92.51 | 29 / 13 | 2.39 / 2.55 |
+| SparseTrack | 79.72 / 82.16 | 79.59 / 82.25 | 89.82 / 91.80 | 93.19 / 94.94 | 4 / 3 | 1.53 / 1.47 |
+| FastTracker | 75.20 / 76.22 | 75.53 / 76.69 | 85.12 / 85.58 | 91.36 / 91.99 | 3 / 2 | 1.52 / 1.53 |
+| SU-T | 79.12 / 80.60 | 79.64 / 80.50 | 87.25 / 89.17 | 93.31 / 93.30 | 4 / 2 | 5.68 / 5.44 |
+| TrackSSM | 79.44 / 81.49 | 79.45 / 81.43 | 88.44 / 90.27 | 92.90 / 94.04 | 41 / 49 | 6.82 / 6.67 |
+| Deep SORT † | 74.64 / 75.31 | 73.58 / 74.13 | 86.15 / 86.82 | 89.22 / 89.17 | 34 / 27 | 92.05 / 92.22 |
+| BoT-SORT † | 78.99 / 81.14 | 78.94 / 81.20 | 88.69 / 90.42 | 93.05 / 94.39 | 3 / 1 | 97.20 / 98.70 |
+| StrongSORT † | 73.67 / 78.07 | 74.72 / 77.05 | 77.86 / 87.03 | 86.64 / 89.74 | 36 / 35 | 99.04 / 100.31 |
+| StrongSORT++ † | 73.42 / 78.89 | 74.63 / 78.76 | 77.10 / 86.78 | 86.51 / 90.90 | 23 / 13 | 102.02 / 101.06 |
+| Deep OC-SORT † | 81.30 / 82.30 | 80.84 / 82.09 | 91.68 / 91.72 | 93.85 / 94.58 | 17 / 8 | 95.12 / 91.32 |
+| ConfTrack † | 76.50 / 78.44 | 76.82 / 78.41 | 90.00 / 91.21 | 94.00 / 94.23 | 19 / 15 | 90.20 / 90.01 |
+| Hybrid-SORT + ReID † | 77.97 / 80.11 | 77.30 / 79.00 | 87.47 / 89.92 | 90.91 / 92.03 | 24 / 15 | 101.41 / 92.30 |
+| BoostTrack + ReID † | 73.57 / 77.83 | 74.05 / 77.36 | 80.51 / 87.69 | 87.50 / 91.71 | 59 / 31 | 97.53 / 87.46 |
+| TrackTrack † | 77.58 / 80.09 | 77.87 / 80.09 | 85.60 / 88.42 | 91.92 / 92.91 | **1** / 3 | 97.36 / 90.02 |
+| SRITrack † | 75.84 / 77.88 | 71.97 / 73.85 | 89.42 / 91.45 | 85.30 / 86.60 | 32 / 29 | 91.80 / 88.47 |
+| **NAHCTrack** | 80.96 / **82.83** | 80.98 / **83.38** | 90.70 / 91.45 | 94.08 / **95.78** | 2 / **0** | 13.14 / 13.22 |
+| NAHCTrack − ByteTrack | +6.37 / +5.82 | +6.13 / +5.52 | +6.92 / +5.48 | +3.31 / +2.68 | −3 / −2 | +11.03 / +11.27 |
+
+### RoundaboutHD
+
+Each cell reports **original / pruned CDFF-DETR**. † uses ReID.
+
+| Tracker | HOTA ↑ | AssA ↑ | MOTA ↑ | IDF1 ↑ | IDSW ↓ | ms/frame ↓ |
+|:--|--:|--:|--:|--:|--:|--:|
+| SORT | 63.81 / 63.77 | 57.05 / 56.32 | 76.71 / 78.36 | 65.63 / 65.18 | 215 / 215 | 2.86 / 2.40 |
+| **ByteTrack** | 67.60 / 67.66 | 65.79 / 66.11 | 72.38 / 72.19 | 77.01 / 76.85 | 102 / 95 | 5.14 / 4.15 |
+| OC-SORT | 73.20 / 73.67 | 70.39 / 70.52 | 78.06 / 79.64 | 76.09 / 76.78 | 114 / 111 | 4.58 / 4.09 |
+| MotionTrack | 72.73 / 72.86 | 69.67 / 69.92 | 77.53 / 77.66 | 80.40 / 79.94 | **55** / **56** | 4.48 / 3.54 |
+| Hybrid-SORT | 66.20 / 66.41 | 65.48 / 66.41 | 60.33 / 59.22 | 70.04 / 70.54 | 144 / 145 | 6.02 / 6.29 |
+| SFSORT | 70.34 / 70.44 | 65.05 / 65.73 | 77.83 / 77.04 | 72.98 / 72.74 | 155 / 149 | **1.28** / **0.50** |
+| BoostTrack | 61.74 / 62.89 | 62.76 / 64.28 | 44.14 / 46.49 | 63.36 / 64.84 | 209 / 188 | 5.23 / 5.32 |
+| SparseTrack | 74.87 / 75.75 | 68.97 / 70.66 | **84.30** / **84.44** | 75.87 / 77.32 | 120 / 112 | 3.12 / 2.28 |
+| FastTracker | 69.01 / 68.47 | 67.21 / 66.47 | 74.98 / 74.21 | 78.34 / 77.44 | 79 / 87 | 2.69 / 2.36 |
+| SU-T | 69.50 / 70.07 | 68.60 / 69.08 | 68.30 / 69.62 | 75.43 / 76.08 | 88 / 94 | 14.03 / 12.71 |
+| TrackSSM | 76.40 / 75.67 | 73.33 / 73.10 | 83.26 / 81.61 | 79.50 / 78.74 | 160 / 174 | 8.12 / 7.40 |
+| Deep SORT † | 66.53 / 66.52 | 63.29 / 62.52 | 73.45 / 75.28 | 71.48 / 71.12 | 180 / 183 | 223.49 / 235.31 |
+| BoT-SORT † | 72.83 / 73.18 | 72.51 / 72.55 | 71.25 / 72.58 | 77.46 / 77.84 | 88 / 78 | 268.72 / 284.45 |
+| StrongSORT † | 61.08 / 61.66 | 63.99 / 63.98 | 37.43 / 40.50 | 62.38 / 62.79 | 230 / 227 | 288.23 / 276.37 |
+| StrongSORT++ † | 59.94 / 60.53 | 63.10 / 63.14 | 33.30 / 36.65 | 61.83 / 62.82 | 206 / 196 | 301.83 / 293.03 |
+| Deep OC-SORT † | 70.24 / 70.93 | 68.65 / 69.10 | 70.90 / 72.71 | 73.57 / 74.14 | 134 / 147 | 226.21 / 224.49 |
+| ConfTrack † | 66.91 / 66.63 | 62.28 / 61.92 | 74.62 / 74.31 | 70.99 / 70.47 | 198 / 212 | 197.78 / 202.61 |
+| Hybrid-SORT + ReID † | 70.01 / 69.89 | 71.79 / 71.12 | 63.33 / 63.91 | 76.94 / 75.86 | 155 / 169 | 240.44 / 240.19 |
+| BoostTrack + ReID † | 61.74 / 62.77 | 63.23 / 64.16 | 43.23 / 45.96 | 63.54 / 64.73 | 248 / 222 | 231.86 / 227.20 |
+| TrackTrack † | 71.45 / 71.79 | 66.46 / 66.89 | 79.00 / 79.47 | 75.72 / 75.96 | 114 / 102 | 226.89 / 227.12 |
+| SRITrack † | 70.09 / 69.19 | 66.09 / 64.89 | 75.64 / 75.21 | 75.86 / 74.71 | 129 / 129 | 244.79 / 252.76 |
+| **NAHCTrack** | **76.60** / **76.46** | **75.82** / **75.69** | 79.91 / 79.83 | **82.89** / **82.41** | 67 / 69 | 36.26 / 36.13 |
+| NAHCTrack − ByteTrack | +9.00 / +8.80 | +10.03 / +9.58 | +7.53 / +7.64 | +5.88 / +5.56 | −35 / −26 | +31.12 / +31.98 |
+
+Accuracy metrics are percentages; IDSW is a count and time is ms/frame. Bold values are best within each detector setting, including ties. The last row gives NAHCTrack − ByteTrack. Timing excludes detection, decoding and display, includes ReID where used, and includes offline processing for StrongSORT++. Percentage metrics are equally averaged over four views per dataset; IDSW is summed. See the [CSV](results/tracker_comparison.csv) and [evaluation protocol](docs/evaluation.md).
+
+The [results guide](docs/results.md) also covers component ablation and parameter sensitivity. These views also informed parameter development.
+
+## Datasets
+
+The experiments use subsets of two public datasets. Download images and annotations from their providers; this repository includes the illustrative paper figures below, but not complete datasets, videos or ground-truth annotation sets.
+
+<img src="assets/datasets.png" alt="Four UA-DETRAC sequences above four RoundaboutHD cameras, with ground-truth boxes and small-object insets" width="100%">
+
+Top row, left to right: MVI_39851, MVI_40131, MVI_40992 and MVI_63553. Bottom row: cam01–cam04. Yellow boxes mark ground-truth vehicles; insets enlarge small targets.
+
+| Dataset and source | Subset used | Processing |
+|:--|:--|:--|
+| [UA-DETRAC](https://sites.google.com/view/daweidu/projects/ua-detrac) | MVI_39851, MVI_40131, MVI_40992 and MVI_63553; 6,630 frames | Evaluate cars, retaining occluded/truncated boxes and frames with no targets. |
+| [RoundaboutHD](https://github.com/siri-rouser/RoundaboutHD) · [data archive](https://doi.org/10.15125/BATH-01574) | Four cameras; original zero-based frames 7200–8999 per camera, renumbered locally; 7,200 frames | Apply parking-region exclusions with valid-GT protection **during evaluation only**; tracking receives the full detections. |
+
+Detector input is directly resized to 640 × 640, and predicted boxes are mapped back to the original resolution. The [evaluation protocol](docs/evaluation.md) gives the exact parking-region rules and metric aggregation.
+
+## Qualitative comparisons
+
+Each group contains **ByteTrack above NAHCTrack**, with six images per row and uniform 16:9 panels. The identity and continuity groups show UA-DETRAC with original CDFF-DETR on the left and RoundaboutHD with pruned CDFF-DETR on the right. Both sides of the miss-rate maps use original CDFF-DETR.
+
+### Identity through occlusion
+
+<img src="assets/qualitative-identity.png" alt="Two-by-six comparison of identity preservation through occlusion" width="100%">
+
+For MVI_40992 on the left, ByteTrack changes ID 6→5→6 while NAHCTrack retains ID 6. For cam03 on the right, ByteTrack changes ID 91→91→101 while NAHCTrack retains ID 63. Green boxes retain the interval's first matched ID; red boxes mark an ID change.
+
+### Track continuity
+
+<img src="assets/qualitative-continuity.png" alt="Two-by-six comparison of trajectory continuity across three selected frames per dataset" width="100%">
+
+Within the illustrated windows, NAHCTrack's longest uninterrupted matches are 140 and 119 frames, compared with 130 and 104 for ByteTrack. Blue trails connect only consecutive frames with the same predicted ID. The scenes are MVI_40131 on the left and cam01 on the right.
+
+### Where matches are missed
+
+<img src="assets/qualitative-missmaps.png" alt="Two-by-six spatial miss-rate maps across three consecutive 200-frame windows per dataset" width="100%">
+
+MVI_63553 frames 601–1200 appear on the left; cam02 frames 561–1160 appear on the right. Each column covers 200 frames. Yellow to red indicates increasing cell-wise miss rate (0–100%) on a 32×18 grid; cells with fewer than five ground-truth instances remain uncolored. Each panel reports FN/GT; the right-hand scene is enlarged. Total misses fall from 272 to 167 and from 185 to 72 in these two intervals.
 
 ## Installation
 
@@ -52,30 +167,6 @@ python examples/track_video.py --weights /path/to/local_model.onnx --dataset ua 
 ```
 
 For a compatible RoundaboutHD model, use `--dataset roundhd`. The [detector guide](docs/detectors.md) describes the required model interface, preprocessing and outputs.
-
-## Datasets
-
-The experiments use subsets of two public datasets. Download images and annotations from their providers; this repository does not redistribute raw datasets, videos or ground-truth annotations.
-
-| Dataset and source | Subset used | Processing |
-|:--|:--|:--|
-| [UA-DETRAC](https://sites.google.com/view/daweidu/projects/ua-detrac) | MVI_39851, MVI_40131, MVI_40992 and MVI_63553; 6,630 frames | Evaluate cars, retaining occluded/truncated boxes and frames with no targets. |
-| [RoundaboutHD](https://github.com/siri-rouser/RoundaboutHD) · [data archive](https://doi.org/10.15125/BATH-01574) | Four cameras; original zero-based frames 7200–8999 per camera, renumbered locally; 7,200 frames | Apply parking-region exclusions with valid-GT protection **during evaluation only**; tracking receives the full detections. |
-
-Detector input is directly resized to 640 × 640, and predicted boxes are mapped back to the original resolution. The [evaluation protocol](docs/evaluation.md) gives the exact parking-region rules and metric aggregation.
-
-## Results
-
-The table shows the included ByteTrack baseline → NAHCTrack with the original CDFF-DETR detectors.
-
-| Dataset | HOTA ↑ | AssA ↑ | IDF1 ↑ | ID switches ↓ |
-|:--|--:|--:|--:|--:|
-| UA-DETRAC | 74.59 → **80.96** | 74.85 → **80.98** | 90.77 → **94.08** | 5 → **2** |
-| RoundaboutHD | 67.60 → **76.60** | 65.79 → **75.82** | 77.01 → **82.89** | 102 → **67** |
-
-Results use four views per dataset. Percentage metrics are equally averaged over views; IDSW is summed. These views also informed parameter development. RoundaboutHD uses the documented [parking-region evaluation rule](docs/evaluation.md). NAHCTrack takes 13.14 / 36.26 ms per frame in the two settings above; this measures **tracking only**, excluding detection, decoding and display.
-
-The [complete comparison](docs/results.md) retains all 22 configurations and four dataset–detector settings reported in the manuscript, including the pruned-detector experiments. [CSV results](results/) also contain the component ablation and parameter sensitivity studies.
 
 ## Development and citation
 

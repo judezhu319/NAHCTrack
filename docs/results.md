@@ -1,34 +1,53 @@
-# Tracker comparison
+# Experimental results
 
-[README](../README.md) · [Evaluation protocol](evaluation.md) · [Component ablation](ablation.md) · [Supplementary experiments](supplementary.md)
+[README](../README.md) · [Evaluation protocol](evaluation.md) · [CSV data](../results/README.md)
 
-The November 2026 Sensors manuscript compares **22 tracker configurations** with two detectors on two datasets. The [88-row comparison](../results/tracker_comparison.csv) contains HOTA, AssA, MOTA, IDF1, IDSW and tracker-only processing time. It includes SparseTrack, MotionTrack, ConfTrack, TrackSSM, SU-T and SRITrack. Values retain the manuscript's two-decimal reporting precision; the [data notes](../results/README.md) identify full-precision experiment exports.
+## Main comparison
 
-<img src="../assets/comparison.png" alt="Identity switches, HOTA and IDF1 across four dataset–detector settings" width="100%">
+The [88-row CSV](../results/tracker_comparison.csv) reports 22 tracker configurations under two datasets and two detectors. The table below compares the included ByteTrack baseline with NAHCTrack; values are ByteTrack → NAHCTrack.
 
-## NAHCTrack and its ByteTrack baseline
+| Dataset | Detector | HOTA ↑ | AssA ↑ | MOTA ↑ | IDF1 ↑ | IDSW ↓ |
+|:--|:--|--:|--:|--:|--:|--:|
+| UA-DETRAC | CDFF-DETR | 74.59 → **80.96** | 74.85 → **80.98** | 83.78 → **90.70** | 90.77 → **94.08** | 5 → **2** |
+| UA-DETRAC | Pruned | 77.01 → **82.83** | 77.86 → **83.38** | 85.97 → **91.45** | 93.10 → **95.78** | 2 → **0** |
+| RoundaboutHD | CDFF-DETR | 67.60 → **76.60** | 65.79 → **75.82** | 72.38 → **79.91** | 77.01 → **82.89** | 102 → **67** |
+| RoundaboutHD | Pruned | 67.66 → **76.46** | 66.11 → **75.69** | 72.19 → **79.83** | 76.85 → **82.41** | 95 → **69** |
 
-| Dataset | Detector | Method | HOTA ↑ | AssA ↑ | MOTA ↑ | IDF1 ↑ | IDSW ↓ | Tracking ms/frame ↓ |
-|:--|:--|:--|--:|--:|--:|--:|--:|--:|
-| UA-DETRAC | CDFF-DETR | ByteTrack | 74.59 | 74.85 | 83.78 | 90.77 | 5 | 2.11 |
-| UA-DETRAC | CDFF-DETR | NAHCTrack | 80.96 | 80.98 | 90.70 | 94.08 | 2 | 13.14 |
-| UA-DETRAC | Pruned | ByteTrack | 77.01 | 77.86 | 85.97 | 93.10 | 2 | 1.95 |
-| UA-DETRAC | Pruned | NAHCTrack | 82.83 | 83.38 | 91.45 | 95.78 | 0 | 13.22 |
-| RoundaboutHD | CDFF-DETR | ByteTrack | 67.60 | 65.79 | 72.38 | 77.01 | 102 | 5.14 |
-| RoundaboutHD | CDFF-DETR | NAHCTrack | 76.60 | 75.82 | 79.91 | 82.89 | 67 | 36.26 |
-| RoundaboutHD | Pruned | ByteTrack | 67.66 | 66.11 | 72.19 | 76.85 | 95 | 4.15 |
-| RoundaboutHD | Pruned | NAHCTrack | 76.46 | 75.69 | 79.83 | 82.41 | 69 | 36.13 |
+<img src="../assets/comparison.png" alt="Twenty-two tracker configurations across four IDSW–HOTA–IDF1 panels" width="100%">
 
-NAHCTrack reduces the combined switch count from **204 to 138 (32.4%)**. HOTA improves by 5.82–9.00 percentage points, IDF1 by 2.68–5.88 points and MOTA by 5.48–7.64 points. These comparisons use the current common-threshold ByteTrack baseline, not the earlier 0.45-threshold historical baseline.
+The axes show IDSW, HOTA and IDF1; projections retain the actual metric positions. Hollow/filled markers distinguish configurations without/with ReID. The red star denotes NAHCTrack. Shading marks the region with no fewer switches and no higher HOTA or IDF1 than NAHCTrack.
 
-Among the 22 configurations, NAHCTrack ranks in the top two for IDSW in all four settings. With the pruned detector on UA-DETRAC, it leads HOTA, AssA and IDF1 and is the only configuration with zero identity switches. With the original detector, its IDF1 and IDSW rank second. On RoundaboutHD it leads HOTA, AssA and IDF1 under both detectors; MotionTrack has fewer switches (55/56 versus 67/69), while SparseTrack and TrackSSM have higher MOTA. NAHCTrack's MOTA ranks third there.
+Across the four settings, NAHCTrack reduces IDSW from 204 to 138 (32.4%) and improves HOTA by 5.82–9.00 percentage points. It leads HOTA, AssA and IDF1 on pruned UA-DETRAC and both RoundaboutHD settings. On RoundaboutHD, MotionTrack has fewer switches (55/56 versus 67/69), while SparseTrack and TrackSSM have higher MOTA.
 
-The table's 13.14–36.26 ms values measure tracking, including output-row construction, and **exclude detection**. They are 81.7–85.4% lower than the fastest ReID-enabled configuration in the corresponding reported setting. They are not complete-video FPS values. [Direct NAHCTrack stage measurements](../results/nahctrack_stages.csv) separately retain detection and total processing time.
+NAHCTrack's tracking times are 13.14/13.22 ms on UA-DETRAC and 36.26/36.13 ms on RoundaboutHD (original/pruned). These exclude detection, decoding and display. Pruned-detector experiments remain part of the reported comparison; only the two original CDFF-DETR detector weights are released.
 
-## Interpreting the visual examples
+## Component ablation
 
-The manuscript's eight-row examples illustrate different aspects of tracking. In the two occlusion windows, NAHCTrack preserves one identity while ByteTrack and SU-T change identity. In the [continuity windows](../results/coverage_windows.csv), NAHCTrack's longest same-ID runs are 140 frames on UA-DETRAC and 119 on RoundaboutHD, compared with ByteTrack's 130 and 104; TrackSSM ties NAHCTrack in both windows.
+The [32-row factorial experiment](../results/ablation.csv) evaluates all eight A/B/C combinations under the four settings, using identical detections, thresholds and lifecycle rules.
 
-The spatial FN/GT maps answer a coverage question, not an identity-ranking question. NAHCTrack records 167 and 72 missed observations in the [displayed windows](../results/heatmap_windows.csv), versus ByteTrack's 272 and 185, reductions of 38.6% and 61.1%. SRITrack records fewer misses (92 and 66) in these same windows. A selected visual example does not imply that one method leads every metric or every scene.
+| Component | Change |
+|:--|:--|
+| A | CIAN process- and observation-noise adaptation |
+| B | Complete high-confidence policy: dominance reassignment, fixed-area recovery and forecast-calibrated HC-IoU recovery |
+| C | Low-confidence screening with calibrated interval support |
 
-Full-sequence rates are equal-weight means over four views. HOTA and AssA first average 19 localization thresholds within each view; IDSW is summed. RoundaboutHD uses the current valid-GT-priority parking-ignore evaluation. The [protocol](evaluation.md) gives the exact scope, method configurations and timing boundaries.
+A alone improves HOTA by 5.07/4.83 points on UA-DETRAC and 5.20/5.28 points on RoundaboutHD. On RoundaboutHD, adding B to A reduces IDSW from 93/85 to 70/65 and raises IDF1 from 78.26/78.20 to 82.11/81.76. Adding C to AB further improves HOTA by 1.30/0.51 and 1.63/1.55 points on the two datasets.
+
+ABC gives the highest HOTA, AssA and IDF1 among the combinations, allowing rounded ties on original-detector UA-DETRAC. It does not minimize every switch count: on pruned RoundaboutHD, AB has 65 switches and ABC has 69, while HOTA rises from 74.91 to 76.46.
+
+## Parameter sensitivity
+
+The [98-row sensitivity export](../results/sensitivity.csv) contains 49 plotted values per dataset with pruned CDFF-DETR. Each sweep changes one parameter around a common center.
+
+| Parameter | Center | Evaluated values |
+|:--|--:|:--|
+| `track_thresh` | 0.65 | 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75 |
+| `gamma` | 64 | 8, 16, 24, 32, 48, 64, 96 |
+| `r_min` | 0.001 | 1/3000, 0.001, 0.003, 0.01, 0.03, 0.1 |
+| `q_min` | 0.125 | 0.0625, 0.125, 0.25, 0.5, 1, 1.5, 2 |
+| `match_thresh` | 0.8 | 0.6, 0.7, 0.75, 0.8, 0.85, 0.9 |
+| `hist_cap` | 16 | 8, 16, 24, 32, 48 |
+| `s_compete` | 0.3 | 0.2, 0.3, 0.4, 0.5, 0.6, 0.7 |
+| `n_selfcheck` | 4 | 1, 2, 3, 4, 5 |
+
+The center gives HOTA 82.8299 on UA-DETRAC and 76.4607 on RoundaboutHD. It is best or tied best in six of the eight equal-dataset mean-HOTA sweeps. Smaller `q_min` and three self-check samples improve the mean by less than 0.002 points. The study supports local stability; it does not establish that every selected value is individually optimal. These are accuracy sweeps, not latency measurements.

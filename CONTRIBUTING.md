@@ -1,16 +1,7 @@
 # Contributing
 
-Install the tested numerical dependencies with
-`python -m pip install -r configs/requirements-tested.txt`, then install with
-`python -m pip install -e ".[dev,demo]"` and run
-`python -m pytest -q` before submitting a change. Use synthetic detections for
-small reproductions. The tracker accepts detections; it does not load a model.
+Install with `python -m pip install -e ".[dev]"` and run `python -m pytest -q` before submitting a change. Use small synthetic detections for reproducible bug reports. The tested numerical versions are in `configs/requirements-tested.txt`.
 
-Keep fixes to packaging or input handling separate from algorithm changes.
-The frozen regression fixture checks the reference tracking outputs; do not
-regenerate it merely to make a changed implementation pass. New behavior should
-have a specific test and an explanation of its effect on the reference setup.
+Keep packaging/input fixes separate from algorithm changes. The frozen regression fixture checks reference trajectories; do not regenerate it only to make a changed implementation pass. Explain and test intentional behavior changes.
 
-Preserve upstream notices and use the repository's AGPL-3.0 license for
-contributions. Never attach private detector weights, personal information,
-credentials or raw camera data to an issue or pull request.
+Preserve the upstream notices and AGPL-3.0 licensing. Do not attach private videos, credentials, personal paths or unreleased model weights to issues or pull requests.

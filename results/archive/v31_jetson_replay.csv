@@ -1,3 +1,0 @@
-schedule,network_ms,tracking_ms,stage_sum_ms,screen_interval_ms,screen_interval_p95_ms,screen_fps,warmup_frames,timed_frames,source_width,source_height,source_fps,network_width,network_height,display_width,display_height,precision,batch_size,video_saving,trajectory_trails
-serial,42.41,27.99,76.44,88.89,101.99,11.25,30,180,1280,720,30,640,640,960,540,FP16,1,false,false
-frame_overlap,43.14,25.99,74.07,46.85,50.56,21.34,30,180,1280,720,30,640,640,960,540,FP16,1,false,false

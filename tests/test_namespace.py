@@ -12,7 +12,7 @@ def test_namespaces_share_tracker_and_configuration():
     assert nahctrack.NAHCTrack is chart.CHART is chart.NAHCTrack
     assert nahctrack.ByteTrack is chart.ByteTrack
     assert nahctrack.TrackerConfig is chart.TrackerConfig
-    assert nahctrack.__version__ == chart.__version__ == "0.3.0"
+    assert nahctrack.__version__ == chart.__version__ == "0.4.0"
 
 
 def test_new_and_legacy_module_commands_produce_identical_tracks(tmp_path):

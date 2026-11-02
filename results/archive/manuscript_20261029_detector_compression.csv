@@ -1,8 +1,0 @@
-dataset,metric,unit,original,pruned,reported_change,change_unit,value_status
-UA-DETRAC,parameters,million,12.3,8.9,-27.6,relative_percent,manuscript_reported_rounded
-UA-DETRAC,operations,billion,55.1,39.7,-27.9,relative_percent,manuscript_reported_rounded
-UA-DETRAC,weights,MiB,23.9,17.4,-27.2,relative_percent,manuscript_reported_rounded
-UA-DETRAC,AP50,percent,97.89,97.57,-0.32,percentage_points,manuscript_reported_rounded
-UA-DETRAC,AP,percent,85.45,85.72,0.27,percentage_points,manuscript_reported_rounded
-UA-DETRAC,detector_time,ms,30.91,27.45,-11.2,relative_percent,manuscript_reported_rounded
-UA-DETRAC,detector_rate,FPS,32.3,36.4,12.6,relative_percent,manuscript_reported_rounded

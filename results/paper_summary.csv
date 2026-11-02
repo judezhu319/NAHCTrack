@@ -1,9 +1,0 @@
-dataset,detector,tracker,reid,HOTA,AssA,MOTA,IDF1,IDSW,tracking_ms,timing_scope,evaluation_protocol,value_status
-UA-DETRAC,CDFF-DETR,ByteTrack,False,74.59,74.85,83.78,90.77,5,2.11,online_tracking_only,strict_car,manuscript_reported_rounded
-UA-DETRAC,CDFF-DETR (pruned),ByteTrack,False,77.01,77.86,85.97,93.10,2,1.95,online_tracking_only,strict_car,manuscript_reported_rounded
-UA-DETRAC,CDFF-DETR,NAHCTrack,False,80.96,80.98,90.70,94.08,2,13.14,online_tracking_only,strict_car,manuscript_reported_rounded
-UA-DETRAC,CDFF-DETR (pruned),NAHCTrack,False,82.83,83.38,91.45,95.78,0,13.22,online_tracking_only,strict_car,manuscript_reported_rounded
-RoundaboutHD,CDFF-DETR,ByteTrack,False,67.60,65.79,72.38,77.01,102,5.14,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
-RoundaboutHD,CDFF-DETR (pruned),ByteTrack,False,67.66,66.11,72.19,76.85,95,4.15,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
-RoundaboutHD,CDFF-DETR,NAHCTrack,False,76.60,75.82,79.91,82.89,67,36.26,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
-RoundaboutHD,CDFF-DETR (pruned),NAHCTrack,False,76.46,75.69,79.83,82.41,69,36.13,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded

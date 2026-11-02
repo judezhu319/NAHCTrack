@@ -1,4 +1,4 @@
-# Model parameters and exported detector binaries are private.
+# Detector weights are distributed as release assets, outside the source tree.
 *.pt
 *.pth
 *.ckpt

@@ -7,5 +7,5 @@ recursive-include tests *.py *.json *.md
 recursive-include configs *.json *.txt
 recursive-include docs *.md
 recursive-include examples *.py *.csv
-recursive-include results *.csv
+recursive-include results *.csv *.json
 recursive-include assets *.svg *.png *.gif

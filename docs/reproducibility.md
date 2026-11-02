@@ -1,29 +1,12 @@
-# Reproduction scope
+# Reproduction
 
-[README](../README.md) · [API](api.md) · [Evaluation](evaluation.md)
+[README](../README.md) · [Detector guide](detectors.md) · [API](api.md) · [Evaluation protocol](evaluation.md)
 
-This release makes **NAHCTrack** runnable from detections without a detector checkpoint. Package **0.3.0** follows the November 1 Sensors manuscript and updates the tracking defaults while preserving the earlier CHART entry points. The reported traffic results also require detector outputs and dataset inputs that are not distributed here.
+The release includes NAHCTrack, a matched ByteTrack baseline, the two unpruned CDFF-DETR detectors, tests and aggregate experiment results. Source videos, dataset annotations and private detection caches are not included. Obtain dataset inputs from their providers under the applicable terms.
 
-## Included and external components
+## Installation check
 
-| Component | Release status |
-|:--|:--|
-| CIAN and HC-IoU tracking code | Included |
-| Matched ByteTrack baseline | Included |
-| CSV inference and synthetic demo | Included |
-| Tracker tests | Included |
-| 88 comparison rows (22 configurations × four settings), 32 factorial ablation rows, 98 sensitivity points, detector and Jetson results | Included as CSV files with documented protocols |
-| Detector weights, ONNX models and TensorRT engines | Not distributed |
-| Detector training/compression pipeline | Outside this tracker release |
-| Original videos, per-frame image collections and dataset annotations | Not distributed; obtain from the relevant data provider under its terms |
-| Private detection caches and full experiment outputs | Not distributed |
-| Complete Jetson camera/display application | Not distributed; scheduling and timing protocol documented |
-
-CIAN and HC-IoU do not need learned tracker weights. Installing this package does not download a detector or ReID model. Paper illustrations may contain small scene examples; they do not provide the underlying evaluation image collections.
-
-## 1. Check the local installation
-
-Exact reference regression uses the tested dependency versions recorded in `configs/requirements-tested.txt`.
+Use the tested numerical dependencies for reference regression:
 
 ```bash
 python -m pip install -r configs/requirements-tested.txt
@@ -32,47 +15,33 @@ python -m pytest
 python -m nahctrack demo --output runs/demo
 ```
 
-Use the generated SVG and track file to confirm that the public interface runs. The synthetic sequence tests the workflow; its output is not comparable to the reported traffic-dataset metrics.
+The synthetic sequence checks the interface and lifecycle; it is not a traffic benchmark.
 
-## 2. Prepare detections from your own detector
+## Detector input
 
-Export one row per detection in this form:
+Use the [released CDFF-DETR detectors](detectors.md), or export detections from another detector:
 
 ```csv
 frame,x1,y1,x2,y2,score,class_id
 1,120,80,200,160,0.92,0
 ```
 
-Use original-image pixel coordinates and calibrated detector scores in `[0, 1]`. The detector must retain sufficiently weak detections for ByteTrack's second stage; removing every detection below the high-score threshold prevents low-score continuation. Record the detector version, weights, confidence cutoff, preprocessing, resolution and frame range used for the export.
+Coordinates are in original-image pixels. Keep scores above 0.1 so that ByteTrack's low-confidence stage remains available. Record the detector, weights, class mapping, preprocessing, input resolution and frame range. Input rows must be ordered by frame. Missing frames are processed as empty; use `--num-frames` to include an empty tail.
 
-Input is ordered by frame. Missing frames are advanced as empty; use `--num-frames` to include an empty tail. Filter target classes before class-agnostic association when required by the task.
+## Paired experiments
 
-## 3. Make a paired tracker comparison
+Run NAHCTrack and ByteTrack on identical detection arrays with a fresh instance per video and the actual source frame rate. Use the same sequence range, target classes, ignore regions, matching thresholds and metric aggregation. The [evaluation protocol](evaluation.md) gives the exact manuscript scope; reproducing the reported numbers also requires those dataset frames and annotations. Pruned-detector results are retained for comparison, but their weights are not part of this release.
 
-Run `NAHCTrack` and `ByteTrack` on the **same arrays**, with a fresh instance per sequence and identical lifecycle settings. Use the frame rate of the sequence. Do not run the detector independently for the two methods if its output can vary between calls.
+For component ablation:
 
-Pass the resulting boxes and IDs to the same evaluator with identical class mapping, sequence range, ignore regions and matching thresholds. The [evaluation note](evaluation.md) describes the manuscript's selected sequences, annotation policy and metric aggregation.
+```python
+from nahctrack import NAHCTrack, TrackerConfig
 
-A new detector or different annotation handling defines a new experiment. Exact reproduction of the aggregate numbers requires the original detector outputs, evaluated frames and evaluation configuration in addition to the tracker source. The public code enables independent tracker experiments; it does not by itself reproduce the undistributed detector outputs.
+tracker = NAHCTrack(frame_rate=25, config=TrackerConfig.from_ablation("AB"))
+```
 
-For the factorial ablation, select `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` or `ABC` through `TrackerConfig.from_ablation`. Run every configuration against the same detections with fresh sequence state. The [ablation note](ablation.md) defines A/B/C and publishes all combinations; the public [configuration source](../src/chart/config.py) specifies their switches. In particular, B enables the complete high-score policy, not an isolated change of IoU formula.
+Supported configurations are `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` and `ABC`. A enables CIAN, B enables the complete high-confidence policy, and C enables low-confidence screening. See [results](results.md) and the [configuration source](../src/chart/config.py).
 
-The reference data are [main tracking results](../results/paper_summary.csv), [component ablation](../results/ablation.csv), [current detector comparison](../results/detector_comparison.csv), [detector compression](../results/detector_compression.csv) and [Jetson replay timing](../results/jetson_replay.csv). Compression statistics document fixed checkpoints rather than providing a public retraining procedure. The [compression note](compression.md) identifies the current checkpoint structures and separates available resource measurements from manuscript transcriptions.
+## Timing
 
-## 4. Measure the intended runtime
-
-Choose and state the timing boundary. Running a tracker on cached detections measures tracker cost. Running fresh detection plus tracking measures pipeline cost. A decoded/displayed video loop adds further work. The paper uses separate [detector benchmark](evaluation.md#detector-and-embedded-measurements), [workstation tracking](evaluation.md) and [Jetson](deployment.md) protocols. The current tracker comparison reports tracking-stage time. Historical detection-plus-tracking tables retain their original timing boundaries in the archive. Separate detector-only, fixed-cache and deployment tables use different timing boundaries; do not subtract values across these batches to infer tracker cost.
-
-For a useful comparison, keep the hardware, power mode, thread settings, detector, precision, batch size, source resolution, warm-up and frame set fixed. Report the number of measured frames and the measured total time. When stages overlap, report the interval between completed frames instead of summing stage times to claim throughput.
-
-## Supplementary results and external experiment inputs
-
-The current release publishes all 22 tracker configurations, the final eight-combination ablation and eight-parameter sensitivity results. The [protocols](evaluation.md) define shared detection inputs, sequence aggregation and the uniform RoundaboutHD parking-region rule. Parking-region filtering belongs to evaluation, not to `NAHCTrack.update`; it uses ground-truth protection and must not be presented as an online tracker operation.
-
-The older E1–E4 tables remain in the [archive](../results/archive/README.md). They use different parameters or evaluation scopes and are not the current main comparison. The local experiment runners, private sequence paths, cached detections and alternative-noise patches are not packaged as a portable benchmark suite.
-
-The [deployment note](deployment.md) separates same-batch replay statistics from earlier observations and the field demonstration. The embedded replay predates the final workstation parameter revision; it demonstrates the scheduling strategy and is not a new timing measurement of version 0.3.0.
-
-## Manuscript metadata
-
-The method name is **NAHCTrack — Noise-Adaptive and History-Calibrated Tracking**. Publication metadata is pending. No DOI or journal acceptance is claimed. The GitHub repository is [judezhu408/NAHCTrack](https://github.com/judezhu408/NAHCTrack), and the code retains compatible legacy imports.
+Keep hardware, power mode, thread settings, precision, batch size, resolution and frame set fixed. Warm up before measurement and report the number of measured frames. Cached-detection tracking, fresh detection plus tracking, and decoded/displayed video loops have different timing boundaries. The reported comparison measures tracking only; do not convert it into complete-system FPS or add detector measurements from another run to it.

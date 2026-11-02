@@ -9,4 +9,5 @@ affected configuration and whether this is an intentional algorithm change.
 
 ## Release contents
 
-Confirm that the change does not add private weights, raw data or credentials.
+Confirm that the change does not add private data or credentials. Keep model
+weights in release assets, not in the source tree.

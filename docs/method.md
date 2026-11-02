@@ -1,12 +1,10 @@
 # How NAHCTrack works
 
-[README](../README.md) · [API](api.md) · [Ablation](ablation.md) · [Supplementary experiments](supplementary.md)
+[README](../README.md) · [API](api.md) · [Experiments](results.md)
 
-NAHCTrack means **Noise-Adaptive and History-Calibrated Tracking**. CIAN adapts Kalman covariance; HC-IoU checks candidate detections against accepted box histories. The state, lifecycle and posterior-box output remain shared with the included ByteTrack baseline. The November 1 Sensors manuscript uses the final shared parameters documented below. Version 0.3.0 changes the defaults from the earlier CHART/NAHCTrack releases.
+NAHCTrack means **Noise-Adaptive and History-Calibrated Tracking**. CIAN adapts Kalman covariance; HC-IoU checks candidate detections against accepted box histories. The state, lifecycle and posterior-box output remain shared with the included ByteTrack baseline. The shared parameters below are used by the accompanying Sensors manuscript.
 
 ## CIAN: separate motion consistency and detection confidence
-
-<img src="../assets/cian.png" alt="CIAN innovation and confidence mappings, state-update example and causal order" width="100%">
 
 The mean prediction retains the constant-velocity model. Covariance adapts as
 
@@ -40,8 +38,6 @@ $$
 The neutral confidence is 0.5. At confidence 0.2, 0.5 and 0.9, the multipliers are 4, 1 and 0.001. Low-confidence measurements have less influence on the posterior, while reliable detections receive a stronger correction. Ordinary matches and reactivation use the same update order: compute/cache the neutral innovation, then apply the confidence-adaptive observation update. The sharp response is part of the tested parameter setting; the sensitivity study includes alternative exponents and lower bounds.
 
 ## HC-IoU: motion-aligned historical overlap
-
-<img src="../assets/history.png" alt="Motion compensation, overlap reliability and stage-specific historical support" width="100%">
 
 Each track stores at most **16 accepted high-confidence boxes**. Select boxes whose confidence reaches the stored-history median. At least four stored and three selected observations are required. Fit a line to center x/y and log width/height, using squared confidence as the weight. Move the current candidate backward to each historical time using the fitted rates; clip each width/height multiplier to `[0.5,2]`.
 
@@ -148,4 +144,4 @@ Detector inference and rendering belong to the calling application; `NAHCTrack.u
 | [`unified_iou.py`](../src/chart/_vendor/unified_iou.py) | Historical support and calibrated similarity |
 | [`stagewise_tracker.py`](../src/chart/_vendor/stagewise_tracker.py) | Association order, policies and lifecycle integration |
 
-Internal `amem` names come from the implementation lineage. NAHCTrack uses CIAN and HC-IoU, not the earlier STE/GCD variants. The [factorial ablation](ablation.md) tests whole stages using the same final settings. The [sensitivity study](supplementary.md) varies eight parameters one at a time; older noise-replacement experiments remain archived under their original settings.
+Internal `amem` names come from the implementation lineage. NAHCTrack uses CIAN and HC-IoU, not the earlier STE/GCD variants. The [factorial ablation and sensitivity study](results.md) test whole stages and vary eight parameters using the same final settings.

@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r configs/requirements-tested.txt
-      - run: python -m pip install -e ".[dev,demo]"
+      - run: python -m pip install -e ".[dev,demo,detector]"
       - run: python -m pytest -q
       - run: python -m nahctrack demo --output runs/ci-demo
       - run: python -m nahctrack track --detections examples/detections.csv --output runs/ci-tracks.txt --height 540 --width 960 --frame-rate 30 --num-frames 180

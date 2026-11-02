@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — Sensors manuscript synchronization — 2026-11-02
+
+- Adopted the final common parameters: high-confidence split 0.65, history capacity 16, four self-check samples, competitor support 0.3, observation exponent 64, observation-noise minimum 0.001 and process-noise minimum 0.125. Small-target damping is disabled.
+- Made the included ByteTrack baseline exactly match the current neutral factorial configuration. Legacy CHART entry points remain available, but upgrading changes their defaults and resulting trajectories.
+- Expanded the comparison to 22 configurations and 88 rows, with AssA, tracker-only timing and the uniform valid-GT-priority RoundaboutHD parking protocol. Archived earlier results under their original settings.
+- Published the final 32-row factorial ablation, all 98 sensitivity points and the completed TrackSSM, SU-T and SRITrack aggregates.
+- Updated English and Chinese method/3D figures and added the eight-method identity, continuity and spatial-miss illustrations.
+- Reconciled detector tables against saved AP/timing/profile records, corrected the Jetson AP subset and retained a coherent six-run replay summary with its earlier parameter scope.
+- Verified 85 tests, 2,880 synthetic updates and 1,440 real-cache updates against the formal experiment implementation. Private inputs and checkpoints remain outside the repository.
+
 ## 0.2.0 — NAHCTrack manuscript synchronization — 2026-10-29
 
 - Adopted NAHCTrack (Noise-Adaptive and History-Calibrated Tracking) in both homepages, figures and method documentation.

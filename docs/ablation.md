@@ -2,58 +2,55 @@
 
 [README](../README.md) · [Method](method.md) · [Evaluation protocol](evaluation.md) · [CSV](../results/ablation.csv)
 
-The factorial experiment in the latest NAHCTrack manuscript evaluates all eight combinations of the three components under four dataset–detector settings. Every setting keeps detections, frame ranges, lifecycle rules and evaluation settings fixed. The baseline is the included ByteTrack variant; `ABC` is NAHCTrack.
+The current full-factorial experiment evaluates all eight combinations of three components under four dataset–detector settings. Detections, frame ranges, the 0.65 high-confidence split, lifecycle rules and evaluation settings remain fixed. A/B/C are disabled in the neutral ByteTrack baseline; ABC is the full NAHCTrack.
 
 | Component | Change |
 |:--|:--|
-| A | CIAN process- and observation-noise adaptation |
-| B | Complete high-score stage: dominance reassignment, fixed-area lost-track recovery and forecast-calibrated HC-IoU recovery |
+| A | CIAN process- and observation-noise adaptation, without small-target damping |
+| B | Complete high-score policy: dominance reassignment, fixed-area lost-track recovery and forecast-calibrated HC-IoU recovery |
 | C | Low-score screening with calibrated interval support |
 
-B denotes the whole high-score policy, not only its similarity formula. HOTA and IDF1 are percentages, averaged equally across the four views; IDSW is their summed count. HOTA first averages its localization thresholds within each view. The [CSV](../results/ablation.csv) contains all 32 setting–variant rows.
+B denotes the whole high-score policy, not only a similarity formula. The [32-row export](../results/ablation.csv) includes HOTA, DetA, AssA, MOTA, IDF1, counts and measured tracker time. Ratio metrics are four-view equal-weight means; counts are sums. RoundaboutHD uses the current valid-GT-priority parking-ignore protocol.
 
 ## UA-DETRAC
 
-| Variant | CDFF HOTA | CDFF IDF1 | CDFF IDSW | Pruned HOTA | Pruned IDF1 | Pruned IDSW |
-|:--|--:|--:|--:|--:|--:|--:|
-| baseline | 73.74 | 89.62 | 7 | 75.85 | 91.10 | 2 |
-| A | 75.93 | 91.64 | 6 | 77.93 | 93.02 | 1 |
-| B | 73.50 | 89.40 | 4 | 76.02 | 91.79 | 0 |
-| C | 74.44 | 90.13 | 7 | 76.13 | 91.31 | 2 |
-| AB | 75.92 | 91.64 | 3 | 78.40 | 93.98 | 0 |
-| AC | 76.64 | 92.15 | 6 | 78.22 | 93.23 | 1 |
-| BC | 74.19 | 89.91 | 4 | 76.31 | 91.99 | 0 |
-| ABC (NAHCTrack) | 76.64 | 92.15 | 3 | 78.70 | 94.19 | 0 |
+| Variant | CDFF HOTA | CDFF AssA | CDFF IDF1 | CDFF IDSW | Pruned HOTA | Pruned AssA | Pruned IDF1 | Pruned IDSW |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| baseline | 74.59 | 74.85 | 90.77 | 5 | 77.01 | 77.86 | 93.10 | 2 |
+| A | 79.66 | 79.56 | 93.00 | 3 | 81.84 | 81.93 | 94.50 | 1 |
+| B | 74.52 | 74.81 | 90.71 | 3 | 76.86 | 77.76 | 92.97 | 0 |
+| C | 75.49 | 75.76 | 91.40 | 5 | 77.39 | 78.24 | 93.37 | 2 |
+| AB | 79.66 | 79.56 | 93.01 | 3 | 82.32 | 82.88 | 95.44 | 0 |
+| AC | 80.96 | 80.98 | 94.07 | 2 | 82.35 | 82.43 | 94.84 | 1 |
+| BC | 75.42 | 75.71 | 91.35 | 3 | 77.23 | 78.14 | 93.24 | 0 |
+| ABC | 80.96 | 80.98 | 94.08 | 2 | 82.83 | 83.38 | 95.78 | 0 |
 
 ## RoundaboutHD
 
-| Variant | CDFF HOTA | CDFF IDF1 | CDFF IDSW | Pruned HOTA | Pruned IDF1 | Pruned IDSW |
-|:--|--:|--:|--:|--:|--:|--:|
-| baseline | 45.06 | 45.69 | 109 | 44.76 | 45.01 | 110 |
-| A | 46.00 | 46.21 | 105 | 45.60 | 45.36 | 105 |
-| B | 45.74 | 47.16 | 71 | 45.56 | 46.65 | 74 |
-| C | 45.78 | 46.35 | 111 | 45.45 | 45.75 | 114 |
-| AB | 46.96 | 47.81 | 74 | 46.82 | 47.38 | 71 |
-| AC | 46.72 | 46.87 | 103 | 46.32 | 46.10 | 105 |
-| BC | 46.50 | 47.85 | 73 | 46.25 | 47.40 | 78 |
-| ABC (NAHCTrack) | 47.72 | 48.50 | 73 | 47.54 | 48.14 | 71 |
+| Variant | CDFF HOTA | CDFF AssA | CDFF IDF1 | CDFF IDSW | Pruned HOTA | Pruned AssA | Pruned IDF1 | Pruned IDSW |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| baseline | 67.60 | 65.79 | 77.01 | 102 | 67.66 | 66.11 | 76.85 | 95 |
+| A | 72.80 | 70.42 | 78.26 | 93 | 72.94 | 70.88 | 78.20 | 85 |
+| B | 68.99 | 68.66 | 79.97 | 72 | 68.95 | 68.77 | 79.73 | 65 |
+| C | 68.93 | 66.67 | 77.66 | 98 | 68.86 | 66.72 | 77.18 | 101 |
+| AB | 74.97 | 74.54 | 82.11 | 70 | 74.91 | 74.61 | 81.76 | 65 |
+| AC | 74.33 | 71.49 | 78.91 | 91 | 74.35 | 71.67 | 78.57 | 91 |
+| BC | 70.45 | 69.82 | 80.90 | 66 | 70.18 | 69.48 | 80.22 | 70 |
+| ABC | 76.60 | 75.82 | 82.89 | 67 | 76.46 | 75.69 | 82.41 | 69 |
 
 ## What the combinations establish
 
-**CIAN improves the starting state estimate.** A alone raises HOTA by 2.19 and 2.08 points on UA-DETRAC, and by 0.94 and 0.84 points on RoundaboutHD, for the original and pruned detectors respectively. IDF1 improves in all four settings. These comparisons isolate adaptive filtering from historical association.
+CIAN supplies most of the HOTA gain from the neutral baseline: A alone improves HOTA by 5.07/4.83 points on UA-DETRAC and 5.20/5.28 points on RoundaboutHD (original/pruned detectors). It improves AssA and IDF1 in all four settings.
 
-**The high-score stage contributes most directly to identity recovery.** Adding B to A reduces IDSW from 6 to 3 and from 1 to 0 on UA-DETRAC, and from 105 to 74 and from 105 to 71 on RoundaboutHD. RoundaboutHD IDF1 also rises by 1.60 and 2.02 points. This does not imply a gain in every metric: on original-detector UA-DETRAC, A to AB changes HOTA from 75.93 to 75.92, while B alone reduces HOTA from 73.74 to 73.50 even as switches fall from 7 to 4.
+The high-score policy contributes to identity recovery. On RoundaboutHD, adding B to A reduces IDSW from 93/85 to 70/65 and raises IDF1 from 78.26/78.20 to 82.11/81.76. B alone also reduces switches, but has much lower HOTA than the complete method. These outcomes distinguish identity recovery from overall detection–association quality.
 
-**The low-score stage complements the high-score policy.** Adding C to AB improves HOTA by 0.72 and 0.30 points on UA-DETRAC and by 0.76 and 0.72 points on RoundaboutHD; IDF1 also improves in every setting. C alone is not an identity-recovery mechanism: it leaves UA-DETRAC IDSW unchanged and increases RoundaboutHD switches from 109 to 111 and from 110 to 114. With A and B active, adding C changes the RoundaboutHD counts from 74 to 73 and leaves 71 unchanged.
+Adding low-score screening to AB improves HOTA by 1.30/0.51 points on UA-DETRAC and 1.63/1.55 points on RoundaboutHD. The complete method has the highest HOTA, AssA and IDF1 among the displayed combinations, with rounded ties on original-detector UA-DETRAC. It does not minimize every switch count: on pruned RoundaboutHD, AB has 65 switches and ABC has 69, while ABC improves HOTA from 74.91 to 76.46 and IDF1 from 81.76 to 82.41.
 
-**The complete method balances continuity and overall tracking quality.** ABC achieves the highest HOTA and IDF1 among these combinations in all four settings, tying AC on original-detector UA-DETRAC. It does not minimize every switch count: on original-detector RoundaboutHD, B alone has 71 switches versus ABC's 73. ABC gains 1.98 HOTA points (45.74 → 47.72) and 1.34 IDF1 points (47.16 → 48.50) over B alone. The complete method is selected for that joint result, not because every component monotonically improves every metric.
+## Measured tracking cost
 
+ABC takes 13.14/13.22 ms per frame on UA-DETRAC and 36.26/36.13 ms on RoundaboutHD. These are tracker-only intervals including result-row construction. The A/AB/AC/ABC values come from the completed no-damping measurements; baseline/B/C/BC keep the existing factorial timing batch. ABC reuses the same observations as the main NAHCTrack timing. The repeated measurements are not evidence that every timing difference between batches is caused by the removed damping rule.
 
-## Tracking cost and additional controls
-
-The [CSV](../results/ablation.csv) now includes the manuscript's fixed-cache tracker times. The complete method takes 9.27/8.95 ms per frame on UA-DETRAC and 35.03/33.99 ms on RoundaboutHD (original/pruned detector). Relative to ByteTrack, the reported increments are 8.30/8.04 and 31.81/30.91 ms. These tracker-only measurements exclude detector execution and differ from the directly measured stages in the full online pipeline.
-
-The newer [fixed-association noise controls](supplementary.md#e3-noise-replacement-with-fixed-association) compare KF, NSA-KF, DANKF-style, CIAN-cost and CIAN. They answer a different question from enabling A/B/C: whether the particular noise signal improves the otherwise fixed HC-IoU tracker. All five results are retained, including higher HOTA for NSA-KF and DANKF-style. The [parameter sweeps](supplementary.md#e2-parameter-sensitivity) retain the original defaults and report sensitivity without retuning the main result.
+The prior experiment used a different working point and evaluation range. Its tables, including the five-way noise replacement comparison, are retained in the [archive](../results/archive/README.md); their scores must not be presented as current-parameter results.
 
 ## Run a component configuration
 
@@ -63,4 +60,4 @@ from nahctrack import NAHCTrack, TrackerConfig
 tracker = NAHCTrack(config=TrackerConfig.from_ablation("AB"), frame_rate=30)
 ```
 
-Use one of `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` or `ABC`, and use the same detections for every variant. See the [API](api.md) for the input contract and [reproducibility note](reproducibility.md) for the required evaluation inputs. Configuration definitions are in [`src/chart/config.py`](../src/chart/config.py); the stage policies are in [`stagewise_tracker.py`](../src/chart/_vendor/stagewise_tracker.py) and [`unified_iou.py`](../src/chart/_vendor/unified_iou.py).
+Use `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` or `ABC`, and the same detections for each variant. See the [API](api.md) and [reproducibility note](reproducibility.md) for input and evaluation requirements.

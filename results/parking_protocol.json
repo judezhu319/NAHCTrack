@@ -1,14 +1,10 @@
 {
-  "name": "Fixed parking-area stationary-track sensitivity analysis",
+  "name": "roundhd_valid_gt_priority_frame_parking_ignore_v1",
   "official_protocol": false,
   "image_size": [
     3840,
     2160
   ],
-  "minimum_observations": 15,
-  "maximum_center_envelope_diagonal_px": 40,
-  "selection": "All observed box centers must lie in one fixed polygon; at least 15 observations; diagonal of center xy min/max envelope <= 40 original-image pixels.",
-  "gt_policy": "Apply the same geometry and stationarity conditions independently to GT and predictions; no matching-based selection.",
   "polygons": {
     "cam01": [
       [
@@ -245,9 +241,10 @@
       ]
     ]
   },
-  "sources": [
-    "https://arxiv.org/html/2507.08729v1#S4.SS2",
-    "https://github.com/siri-rouser/RoundaboutHD",
-    "https://github.com/siri-rouser/multi_camera_tracking_labelling_tool/blob/main/eval_sct.py"
-  ]
+  "valid_gt": "Retain every GT observation except existing same-frame duplicate-ID conflicts (46546 valid observations over four cameras). No parking GT removal.",
+  "prediction_ignore": "Per frame, Hungarian one-to-one valid-GT matching with IoU >= 0.5 protects predictions. Among unprotected predictions, ignore if center is inside/on a frozen parking polygon OR overlap with conflicting-GT box exceeds 0.5 of prediction area.",
+  "identity_independence": "No prediction ID, duration or displacement condition. Input row order is preserved for Hungarian matching; exact tied assignments can depend on row order.",
+  "scope": "Evaluation-only ignore, applied after tracking; not a detector ROI or an online tracker input filter.",
+  "metrics": "Identical preprocessed arrays for HOTA (19 IoU thresholds), CLEAR/Identity (IoU 0.5). Paper ratio metrics are sequence-equal means; IDSW and event counts sum.",
+  "ua": "Unchanged strict car inputs and original conflicting-GT preprocessing; no parking polygons."
 }

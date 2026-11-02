@@ -1,0 +1,89 @@
+dataset,detector,tracker,reid,tracking_ms,timing_scope,value_status
+UA-DETRAC,CDFF-DETR,SORT,False,1.41,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),SORT,False,1.22,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,ByteTrack,False,2.11,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),ByteTrack,False,1.95,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,OC-SORT,False,2.10,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),OC-SORT,False,2.17,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,MotionTrack,False,2.62,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),MotionTrack,False,2.19,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,Hybrid-SORT,False,2.82,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),Hybrid-SORT,False,2.77,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,SFSORT,False,0.90,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),SFSORT,False,0.76,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,BoostTrack,False,2.39,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),BoostTrack,False,2.55,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,SparseTrack,False,1.53,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),SparseTrack,False,1.47,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,FastTracker,False,1.52,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),FastTracker,False,1.53,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,SU-T,False,5.68,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),SU-T,False,5.44,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,TrackSSM,False,6.82,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),TrackSSM,False,6.67,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,Deep SORT,True,92.05,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),Deep SORT,True,92.22,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,BoT-SORT,True,97.20,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),BoT-SORT,True,98.70,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,StrongSORT,True,99.04,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),StrongSORT,True,100.31,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,StrongSORT++,True,102.02,online_plus_amortized_offline,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),StrongSORT++,True,101.06,online_plus_amortized_offline,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,Deep OC-SORT,True,95.12,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),Deep OC-SORT,True,91.32,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,ConfTrack,True,90.20,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),ConfTrack,True,90.01,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,Hybrid-SORT + ReID,True,101.41,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),Hybrid-SORT + ReID,True,92.30,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,BoostTrack + ReID,True,97.53,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),BoostTrack + ReID,True,87.46,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,TrackTrack,True,97.36,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),TrackTrack,True,90.02,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,SRITrack,True,91.80,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),SRITrack,True,88.47,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,NAHCTrack,False,13.14,online_tracking_only,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),NAHCTrack,False,13.22,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,SORT,False,2.86,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),SORT,False,2.40,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,ByteTrack,False,5.14,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),ByteTrack,False,4.15,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,OC-SORT,False,4.58,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),OC-SORT,False,4.09,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,MotionTrack,False,4.48,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),MotionTrack,False,3.54,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,Hybrid-SORT,False,6.02,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),Hybrid-SORT,False,6.29,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,SFSORT,False,1.28,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),SFSORT,False,0.50,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,BoostTrack,False,5.23,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),BoostTrack,False,5.32,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,SparseTrack,False,3.12,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),SparseTrack,False,2.28,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,FastTracker,False,2.69,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),FastTracker,False,2.36,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,SU-T,False,14.03,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),SU-T,False,12.71,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,TrackSSM,False,8.12,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),TrackSSM,False,7.40,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,Deep SORT,True,223.49,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),Deep SORT,True,235.31,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,BoT-SORT,True,268.72,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),BoT-SORT,True,284.45,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,StrongSORT,True,288.23,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),StrongSORT,True,276.37,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,StrongSORT++,True,301.83,online_plus_amortized_offline,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),StrongSORT++,True,293.03,online_plus_amortized_offline,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,Deep OC-SORT,True,226.21,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),Deep OC-SORT,True,224.49,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,ConfTrack,True,197.78,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),ConfTrack,True,202.61,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,Hybrid-SORT + ReID,True,240.44,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),Hybrid-SORT + ReID,True,240.19,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,BoostTrack + ReID,True,231.86,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),BoostTrack + ReID,True,227.20,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,TrackTrack,True,226.89,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),TrackTrack,True,227.12,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,SRITrack,True,244.79,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),SRITrack,True,252.76,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,NAHCTrack,False,36.26,online_tracking_only,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),NAHCTrack,False,36.13,online_tracking_only,manuscript_reported_rounded

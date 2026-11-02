@@ -130,7 +130,9 @@ class StagewiseByteTrack(ByteTrack):
     def __init__(self, stage=None, **kwargs):
         super().__init__(**kwargs)
         self.stage = stage or StageConfig()
-        self.noise_cfg = AMEMConfig(enable_cian=self.stage.cian, enable_ste=False)
+        self.noise_cfg = AMEMConfig(
+            enable_cian=self.stage.cian, enable_ste=False,
+            beta_R=64., r_min=.001, q_min=.125, small_q_damp=1.)
         self.batch_kf = AdaptiveKF(self.noise_cfg)
         self.stage_counts = {key: 0 for key in (
             "first_matches", "second_matches", "reactivations")}

@@ -209,7 +209,7 @@ class TemporalIoUTracker(MassSupportTracker):
             if t.end_frame == self.frame_count and t.conf > self.track_thresh:
                 o=t.observations[-1][1]
                 half=np.array([o[2]*o[3],o[3]])/2
-                self.anchors.setdefault(t.id,deque(maxlen=24)).append(
+                self.anchors.setdefault(t.id,deque(maxlen=16)).append(
                     (self.frame_count,np.r_[o[:2]-half,o[:2]+half],float(t.conf)))
         return output
 

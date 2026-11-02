@@ -48,7 +48,7 @@ class UnifiedIoUTracker(HorizonCalibrationTracker):
         active = self.horizon_active
         self.horizon_active = forecast
         try:
-            return self._reference(track_id, 3)
+            return self._reference(track_id, 4)
         finally:
             self.horizon_active = active
 
@@ -86,7 +86,7 @@ class UnifiedIoUTracker(HorizonCalibrationTracker):
         active = np.asarray([t.state == TrackState.Tracked for t in tracks])
         selected = dominant_reassignment(
             fuse_score(raw, detections), proposal, self.match_thresh, active,
-            lower, upper, temporal >= .5)
+            lower, upper, temporal >= .3)
         predicted = np.asarray([t.xyxy for t in tracks])
         support = np.asarray([bounded_reference(self.trusted_observations.get(t.id),
                                                self.frame_count, t.xyxy) for t in tracks])

@@ -1,13 +1,24 @@
 {
-  "method": "CHART",
+  "method": "NAHCTrack",
   "ablation": "ABC",
   "frame_rate": 30,
   "cian": true,
   "high_stage": true,
   "low_stage": true,
   "min_conf": 0.1,
-  "track_thresh": 0.45,
+  "track_thresh": 0.65,
   "match_thresh": 0.8,
   "track_buffer": 25,
-  "per_class": false
+  "per_class": false,
+  "c0": 0.5,
+  "gamma": 64.0,
+  "r_min": 0.001,
+  "r_max": 4.0,
+  "beta_Q": 0.5,
+  "q_min": 0.125,
+  "q_max": 10.0,
+  "small_q_damp": 1.0,
+  "hist_cap": 16,
+  "s_compete": 0.3,
+  "n_selfcheck": 4
 }

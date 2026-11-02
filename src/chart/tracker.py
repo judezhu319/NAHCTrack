@@ -7,7 +7,6 @@ import numpy as np
 
 from .config import TrackerConfig
 from ._vendor.boxmot.trackers.bytetrack.basetrack import BaseTrack
-from ._vendor.boxmot.trackers.bytetrack.bytetrack import ByteTrack as _ByteTrack
 from ._vendor.differentiated_tracker import ResearchConfig
 from ._vendor.fast_geometry import install
 from ._vendor.unified_iou import UnifiedIoUTracker
@@ -66,21 +65,20 @@ class _Tracker:
         self.frame_rate = float(frame_rate)
         self.config = config
         self.parameters = MappingProxyType(dict(
-            min_conf=.1, track_thresh=.45, match_thresh=.8,
+            min_conf=.1, track_thresh=.65, match_thresh=.8,
             track_buffer=25, frame_rate=self.frame_rate, per_class=False))
         self.reset()
 
     def reset(self) -> None:
         """Clear the stream, including history, frame count, and track IDs."""
         with _UPDATE_LOCK:
-            if self.config.ablation == "baseline":
-                self._backend = _ByteTrack(**self.parameters)
-            else:
-                research = ResearchConfig(
-                    self.config.cian,
-                    "unified_high_3" if self.config.high_stage else "iou",
-                    "unified_low_3" if self.config.low_stage else "iou")
-                self._backend = UnifiedIoUTracker(research=research, **self.parameters)
+            # The paper uses the same implementation and parameters for all
+            # eight ablations, including the neutral ByteTrack reference.
+            research = ResearchConfig(
+                self.config.cian,
+                "unified_high_3" if self.config.high_stage else "iou",
+                "unified_low_3" if self.config.low_stage else "iou")
+            self._backend = UnifiedIoUTracker(research=research, **self.parameters)
             self._id_count = 0
 
     @property
@@ -90,7 +88,7 @@ class _Tracker:
 
     @property
     def stage_counts(self) -> dict:
-        """NAHCTrack cumulative match counters; empty for native ByteTrack."""
+        """Cumulative match counters for this stream."""
         return dict(getattr(self._backend, "stage_counts", {}))
 
     def update(self, detections, image_shape) -> np.ndarray:
@@ -133,7 +131,10 @@ CHART = NAHCTrack
 
 
 class ByteTrack(_Tracker):
-    """Paper ByteTrack reference with the same thresholds and lifecycle budget."""
+    """Paper ByteTrack reference: the neutral, common-parameter ablation.
+
+    This is equivalent to ``NAHCTrack(config=TrackerConfig(False, False, False))``.
+    """
 
     def __init__(self, frame_rate: float = 30):
         super().__init__(frame_rate, TrackerConfig(False, False, False))

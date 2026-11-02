@@ -2,7 +2,7 @@
 
 [README](../README.md) · [API](api.md) · [Evaluation](evaluation.md)
 
-This release makes **NAHCTrack** runnable from detections without a detector checkpoint. Package **0.2.0** introduces the new name while preserving the earlier CHART API and tracking defaults. Documentation and results follow the October 29 manuscript and completed E1–E4 experiments. The reported traffic results also require detector outputs and dataset inputs that are not distributed here.
+This release makes **NAHCTrack** runnable from detections without a detector checkpoint. Package **0.3.0** follows the November 1 Sensors manuscript and updates the tracking defaults while preserving the earlier CHART entry points. The reported traffic results also require detector outputs and dataset inputs that are not distributed here.
 
 ## Included and external components
 
@@ -12,7 +12,7 @@ This release makes **NAHCTrack** runnable from detections without a detector che
 | Matched ByteTrack baseline | Included |
 | CSV inference and synthetic demo | Included |
 | Tracker tests | Included |
-| 64 tracker configurations, 32 factorial ablation rows, E1–E4 aggregates, current detector table and Jetson results | Included as CSV files with documented protocols |
+| 88 comparison rows (22 configurations × four settings), 32 factorial ablation rows, 98 sensitivity points, detector and Jetson results | Included as CSV files with documented protocols |
 | Detector weights, ONNX models and TensorRT engines | Not distributed |
 | Detector training/compression pipeline | Outside this tracker release |
 | Original videos, per-frame image collections and dataset annotations | Not distributed; obtain from the relevant data provider under its terms |
@@ -57,19 +57,21 @@ A new detector or different annotation handling defines a new experiment. Exact 
 
 For the factorial ablation, select `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` or `ABC` through `TrackerConfig.from_ablation`. Run every configuration against the same detections with fresh sequence state. The [ablation note](ablation.md) defines A/B/C and publishes all combinations; the public [configuration source](../src/chart/config.py) specifies their switches. In particular, B enables the complete high-score policy, not an isolated change of IoU formula.
 
-The reference data are [main tracking results](../results/paper_summary.csv), [component ablation](../results/ablation.csv), [current detector comparison](../results/detector_comparison.csv), [detector compression](../results/detector_compression.csv) and [Jetson replay timing](../results/jetson_replay.csv). Compression statistics document fixed checkpoints rather than providing a public retraining procedure. The RoundaboutHD pair includes a `Faster_Block`/`CGLU` difference as well as pruning.
+The reference data are [main tracking results](../results/paper_summary.csv), [component ablation](../results/ablation.csv), [current detector comparison](../results/detector_comparison.csv), [detector compression](../results/detector_compression.csv) and [Jetson replay timing](../results/jetson_replay.csv). Compression statistics document fixed checkpoints rather than providing a public retraining procedure. The [compression note](compression.md) identifies the current checkpoint structures and separates available resource measurements from manuscript transcriptions.
 
 ## 4. Measure the intended runtime
 
-Choose and state the timing boundary. Running a tracker on cached detections measures tracker cost. Running fresh detection plus tracking measures pipeline cost. A decoded/displayed video loop adds further work. The paper uses separate [detector benchmark](evaluation.md#detector-and-jetson-measurements), [workstation tracking](evaluation.md#workstation-and-full-pipeline-timing) and [Jetson](deployment.md) protocols. The current tracker comparison reports directly measured detection and tracking stages. Separate detector-only, fixed-cache and deployment tables use different timing boundaries; do not subtract values across these batches to infer tracker cost.
+Choose and state the timing boundary. Running a tracker on cached detections measures tracker cost. Running fresh detection plus tracking measures pipeline cost. A decoded/displayed video loop adds further work. The paper uses separate [detector benchmark](evaluation.md#detector-and-embedded-measurements), [workstation tracking](evaluation.md) and [Jetson](deployment.md) protocols. The current tracker comparison reports tracking-stage time. Historical detection-plus-tracking tables retain their original timing boundaries in the archive. Separate detector-only, fixed-cache and deployment tables use different timing boundaries; do not subtract values across these batches to infer tracker cost.
 
 For a useful comparison, keep the hardware, power mode, thread settings, detector, precision, batch size, source resolution, warm-up and frame set fixed. Report the number of measured frames and the measured total time. When stages overlap, report the interval between completed frames instead of summing stage times to claim throughput.
 
 ## Supplementary results and external experiment inputs
 
-The release includes complete aggregate tables for parking-region filtering (E1), parameter sensitivity (E2), controlled noise replacement (E3) and stage timing (E4). Their [protocols](supplementary.md) specify the conditions and interpretation. The public tracker reproduces the default algorithm and original factorial switches; the local E1–E4 experiment runners, private sequence paths, cached detections and alternative-noise patches are not packaged as a portable benchmark suite. The CSV files are reported experiment evidence, not a claim that one public command can regenerate the unavailable inputs.
+The current release publishes all 22 tracker configurations, the final eight-combination ablation and eight-parameter sensitivity results. The [protocols](evaluation.md) define shared detection inputs, sequence aggregation and the uniform RoundaboutHD parking-region rule. Parking-region filtering belongs to evaluation, not to `NAHCTrack.update`; it uses ground-truth protection and must not be presented as an online tracker operation.
 
-Current and archived detector measurements are distinguished in the [compression note](compression.md). The [deployment note](deployment.md) separates same-batch replay statistics from earlier observations and the field demonstration.
+The older E1–E4 tables remain in the [archive](../results/archive/README.md). They use different parameters or evaluation scopes and are not the current main comparison. The local experiment runners, private sequence paths, cached detections and alternative-noise patches are not packaged as a portable benchmark suite.
+
+The [deployment note](deployment.md) separates same-batch replay statistics from earlier observations and the field demonstration. The embedded replay predates the final workstation parameter revision; it demonstrates the scheduling strategy and is not a new timing measurement of version 0.3.0.
 
 ## Manuscript metadata
 

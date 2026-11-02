@@ -8,9 +8,9 @@
 
 </div>
 
-<p align="center"><sub>October 29, 2026 manuscript and E1–E4 experiments · Python package 0.2.0 · AGPL-3.0</sub></p>
+<p align="center"><sub>November 1, 2026 Sensors manuscript · Python package 0.3.0 · AGPL-3.0</sub></p>
 
-**NAHCTrack** combines noise-adaptive Kalman estimation (**CIAN**) with history-calibrated association (**HC-IoU**). It extends ByteTrack using detection confidence and accepted box histories, without an appearance network or a learned tracker checkpoint. The repository previously used the name CHART; the new name describes the same tracking mechanism and defaults.
+**NAHCTrack** combines noise-adaptive Kalman estimation (**CIAN**) with history-calibrated association (**HC-IoU**). It extends ByteTrack using detection confidence and accepted box histories, without an appearance network or a learned tracker checkpoint. Version 0.3.0 follows the Sensors manuscript configuration: a sharper confidence-to-noise response, a 16-observation history and no small-target damping. Existing CHART imports remain supported.
 
 <img src="assets/overview.png" alt="NAHCTrack pipeline: CIAN prediction, history-calibrated high- and low-confidence association, update and track management" width="100%">
 
@@ -64,53 +64,53 @@ The CSV header is `frame,x1,y1,x2,y2,score,class_id`; frames start at one. Exist
 
 ## Reported results
 
-The current manuscript compares **16 tracker configurations**, two detectors and two datasets. The main evaluation uses four UA-DETRAC sequences and four RoundaboutHD views. Entries below show **ByteTrack → NAHCTrack**.
+The Sensors manuscript compares **22 tracker configurations**, two detectors and two datasets. The main evaluation uses four UA-DETRAC sequences and four RoundaboutHD views, with one shared parking-region evaluation rule for the RoundaboutHD methods. Entries below show **ByteTrack → NAHCTrack**.
 
-| Dataset | Detector | HOTA ↑ | IDF1 ↑ | ID switches ↓ |
-|:--|:--|--:|--:|--:|
-| UA-DETRAC | CDFF-DETR | 73.74 → **76.64** | 89.62 → **92.15** | 7 → **3** |
-| UA-DETRAC | Pruned CDFF-DETR | 75.85 → **78.70** | 91.10 → **94.19** | 2 → **0** |
-| RoundaboutHD | CDFF-DETR | 45.06 → **47.72** | 45.69 → **48.50** | 109 → **73** |
-| RoundaboutHD | Pruned CDFF-DETR | 44.76 → **47.54** | 45.01 → **48.14** | 110 → **71** |
+| Dataset | Detector | HOTA ↑ | AssA ↑ | IDF1 ↑ | ID switches ↓ |
+|:--|:--|--:|--:|--:|--:|
+| UA-DETRAC | CDFF-DETR | 74.59 → **80.96** | 74.85 → **80.98** | 90.77 → **94.08** | 5 → **2** |
+| UA-DETRAC | Pruned CDFF-DETR | 77.01 → **82.83** | 77.86 → **83.38** | 93.10 → **95.78** | 2 → **0** |
+| RoundaboutHD | CDFF-DETR | 67.60 → **76.60** | 65.79 → **75.82** | 77.01 → **82.89** | 102 → **67** |
+| RoundaboutHD | Pruned CDFF-DETR | 67.66 → **76.46** | 66.11 → **75.69** | 76.85 → **82.41** | 95 → **69** |
 
-HOTA and IDF1 are percentages averaged equally over four sequences; IDSW is summed. NAHCTrack reduces switches by **35.5% in total relative to ByteTrack** and achieves the lowest switch count in all four comparisons, including ties. Its main advantage is identity continuity; other methods achieve higher HOTA or IDF1 in several settings. These selected views were used during method development.
+Percentage metrics are averaged equally over four sequences; IDSW is summed. NAHCTrack reduces the total switch count from **204 to 138 (−32.4%)** and ranks among the top two for IDSW in all four settings. It leads HOTA, AssA and IDF1 with pruned UA-DETRAC detections and with both RoundaboutHD detectors. On RoundaboutHD, MotionTrack has fewer switches, while SparseTrack and TrackSSM have higher MOTA. The selected views also informed parameter development.
 
-<img src="assets/comparison.png" alt="Sixteen tracker configurations: mean processing time versus IDF1, with bubble size encoding identity switches" width="100%">
+<img src="assets/comparison.png" alt="Twenty-two tracker configurations in four IDSW–HOTA–IDF1 comparisons" width="100%">
 
-The plot uses total measured processing time on a logarithmic axis, IDF1 vertically and bubble size for IDSW. Hollow/filled markers distinguish methods without/with ReID. StrongSORT++ includes amortized offline AFLink/GSI. The [full results](docs/results.md) and [64-row CSV](results/tracker_comparison.csv) retain every method, including FastTracker and TrackTrack.
+The three axes show **IDSW, HOTA and IDF1**. Axis projections preserve the actual metric positions; hollow/filled markers distinguish configurations without/with ReID. The hollow red star denotes NAHCTrack. Shading marks the region with no fewer switches and no higher HOTA or IDF1 than NAHCTrack. The [full results](docs/results.md) and [88-row CSV](results/tracker_comparison.csv) include SparseTrack, MotionTrack, ConfTrack, TrackSSM, SU-T and SRITrack.
 
-### Detection and tracking costs
+### Tracking cost
 
-| Setting | Detector (ms/frame) | Tracker (ms/frame) | Total (ms/frame) | Rate (FPS) |
-|:--|--:|--:|--:|--:|
-| UA · CDFF-DETR | 39.56 | 11.37 | 51.35 | 19.5 |
-| UA · pruned | 35.60 | 11.31 | 47.33 | 21.1 |
-| RoundaboutHD · CDFF-DETR | 48.12 | 73.55 | 122.01 | 8.2 |
-| RoundaboutHD · pruned | 44.54 | 72.91 | 117.82 | 8.5 |
+| Setting | NAHCTrack (ms/frame) |
+|:--|--:|
+| UA · CDFF-DETR | 13.14 |
+| UA · pruned | 13.22 |
+| RoundaboutHD · CDFF-DETR | 36.26 |
+| RoundaboutHD · pruned | 36.13 |
 
-These are NAHCTrack workstation measurements. Detection includes preprocessing, inference and postprocessing; tracking includes the tracker call and result formatting. Total time also includes the small gaps between stages. The [timing table](results/timing_stages.csv) reports all methods and repeat-level standard deviations. Online measurements exclude decoding, drawing and disk output. Historical and newly measured batches have different thread settings, documented in the [protocol](docs/evaluation.md); total-time differences are not all tracker overhead.
+These values measure the tracking stage, excluding detector inference, decoding and display. They are **not complete-system FPS**. NAHCTrack uses no ReID network; its tracking cost is 81.7%–85.4% below the fastest tested ReID configuration in each setting. [Timing boundaries and hardware](docs/evaluation.md) distinguish current tracking measurements, archived pipeline measurements and embedded display throughput.
 
-### What the supplementary experiments show
+### Component and parameter studies
 
-| Experiment | Main observation | Data |
-|:--|:--|:--|
-| **E1 · Parking-region evaluation** | On pruned RoundaboutHD, fixed static-output filtering changes NAHCTrack MOTA from −93.52 to 55.31 and IDF1 from 48.14 to 74.51, while IDSW remains 71. This changes the evaluation scope, not the tracker. | [Original](results/parking_original.csv) · [Filtered](results/parking_filtered.csv) |
-| **E2 · Parameter sensitivity** | Six one-at-a-time sweeps retain the original defaults. Nearby process-noise caps are stable; no single setting maximizes every metric. | [70 rows](results/sensitivity.csv) |
-| **E3 · Noise replacement** | With association fixed, CIAN has the fewest RoundaboutHD switches (71). NSA-KF and DANKF-style yield higher HOTA; all five alternatives are reported. | [10 rows](results/noise_ablation.csv) |
-| **E4 · Stage timing** | Directly measured detection and tracking stages separate detector costs from association overhead. StrongSORT++ retains its complete-sequence offline timing. | [64 rows](results/timing_stages.csv) |
-
-[Read the protocols and full interpretation](docs/supplementary.md) · [Eight-combination component ablation](docs/ablation.md)
+The [eight-combination ablation](docs/ablation.md) includes CIAN (A), high-confidence HC-IoU (B) and low-confidence HC-IoU (C) under the final common parameters. The [eight-parameter sensitivity study](docs/supplementary.md) publishes all 98 dataset-level points. Earlier experiments using different defaults or evaluation scopes remain in the [archive](results/archive/README.md).
 
 <details>
-<summary><strong>CIAN, HC-IoU and sensitivity figures</strong></summary>
+<summary><strong>CIAN, HC-IoU and parameter sensitivity</strong></summary>
 
-<img src="assets/cian.png" alt="Standardized innovation, confidence response and causal CIAN update order" width="100%">
-<img src="assets/history.png" alt="Historical overlap, reliability and high- and low-confidence association" width="100%">
-<img src="assets/sensitivity.png" alt="Six parameter sweeps on UA-DETRAC and RoundaboutHD" width="100%">
+<img src="assets/cian.png" alt="CIAN process and observation noise under the final parameters" width="100%">
+<img src="assets/history.png" alt="Motion-aligned history and calibrated high- and low-confidence association" width="100%">
+<img src="assets/sensitivity-observation.png" alt="Sensitivity of detection grouping and state estimation parameters" width="100%">
+<img src="assets/sensitivity-history.png" alt="Sensitivity of association and history parameters" width="100%">
 
-The [method note](docs/method.md) defines the symbols and maps them to the implementation. Sensitivity timings come from their own measurement batch; the documented repeat variation is retained.
+The [method note](docs/method.md) defines the equations and maps them to the implementation. The selected parameters are shared across the two datasets; individual metrics need not peak at the same value.
 
 </details>
+
+### Qualitative results
+
+<img src="assets/qualitative-identity.png" alt="Eight-method comparison of identity preservation before, during and after occlusion" width="100%">
+
+In the two illustrated occlusion windows, NAHCTrack preserves the same identity and matches **72/73** and **58/61** ground-truth observations. The eight-row figures use the same frames and crops for every method. The [qualitative analysis](docs/qualitative.md) also presents trajectory continuity and spatial misses: the longest same-ID runs reach **140 and 119 frames**, tied with TrackSSM, while misses fall by **38.6% and 61.1%** relative to ByteTrack in the selected heatmap regions.
 
 ## Embedded deployment
 
@@ -120,7 +120,7 @@ The latest manuscript includes six inference backends on **Jetson Orin Nano Supe
 
 In the same-batch, three-repeat 720p replay experiment, overlap raises display throughput from **11.43 to 20.31 FPS**, while mean per-frame latency increases from **87.39 to 98.36 ms**. Earlier replay values are archived separately. The manuscript also demonstrates roadside capture, tracking and display at `640 × 480`; that field demonstration is distinct from the timed replay. [Hardware, measurement boundaries and latency table](docs/deployment.md).
 
-Detector compression is described in the [compression note](docs/compression.md). Its current manuscript table and the archived v31 profiler have different reported operation counts; they are kept separate rather than combined into a single derived speedup.
+The [compression note](docs/compression.md) reports the six-setting AP recomputation and measured detector times: pruning reduces detector time by 15.1% on UA-DETRAC and 13.3% on RoundaboutHD. It keeps source measurements and manuscript transcriptions separate where they differ. The Jetson replay above uses an earlier frozen tracker configuration; it has not been remeasured with version 0.3.0 defaults.
 
 ## Repository guide
 
@@ -129,7 +129,7 @@ Detector compression is described in the [compression note](docs/compression.md)
 | [`src/nahctrack/`](src/nahctrack/) | Current public import and module entry point |
 | [`src/chart/`](src/chart/) | Shared tracking implementation and compatible legacy entry point |
 | [`docs/method.md`](docs/method.md), [`docs/api.md`](docs/api.md) | Equations, code map and integration |
-| [`docs/results.md`](docs/results.md), [`docs/supplementary.md`](docs/supplementary.md) | Main comparison and E1–E4 experiments |
+| [`docs/results.md`](docs/results.md), [`docs/supplementary.md`](docs/supplementary.md) | 22-configuration comparison, ablation and sensitivity |
 | [`docs/reproducibility.md`](docs/reproducibility.md) | Included components, external inputs and reproduction steps |
 | [`results/`](results/) | Aggregate data and measurement definitions |
 | [`tests/`](tests/) | Reference regression, API and CLI checks |

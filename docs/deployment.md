@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Evaluation](evaluation.md) · [Backend results](../results/jetson_backends.csv) · [Replay results](../results/jetson_replay.csv)
 
-Deployment combines TensorRT FP16 detection with ordered NAHCTrack updates and overlap between consecutive frames. Six backend configurations quantify detector accuracy, speed, memory and energy. A three-repeat scheduling replay increases display throughput from **11.43 to 20.31 FPS**, with read-to-display latency increasing from **87.39 to 98.36 ms**. The latest manuscript also demonstrates a live 640 × 480 camera-to-display system. The public package supplies the tracker; detector weights, engines and the complete display application are not included.
+Deployment combines TensorRT FP16 detection with ordered NAHCTrack updates and overlap between consecutive frames. Six backend configurations quantify detector accuracy, speed, memory and energy. A three-repeat scheduling replay using the frozen deployment configuration increases display throughput from **11.43 to 20.31 FPS**, with read-to-display latency increasing from **87.39 to 98.36 ms**. The latest manuscript also demonstrates a live 640 × 480 camera-to-display system. The public package supplies the tracker; detector weights, engines and the complete display application are not included.
 
 ## Platform and detector benchmark
 
@@ -15,13 +15,16 @@ Deployment combines TensorRT FP16 detection with ordered NAHCTrack updates and o
 | System | Ubuntu 22.04 |
 | Inference runtime | TensorRT 10.3.0, CUDA 12.6.68 |
 | Operating mode | MAXN_SUPER |
+| Locked clocks | CPU 1,728 MHz; GPU 1,020 MHz; EMC 3,199 MHz |
 | Detectors | Dataset-specific pruned CDFF-DETR checkpoints |
 | Network input | 640 × 640, batch size one |
 | Backends | PyTorch FP32, ONNX Runtime CUDA FP32, TensorRT FP32 / FP16 / INT8 / INT4 |
 
-The TensorRT engines are built on the device from the corresponding FP32 ONNX model. Detector input preprocessing is shared across the six configurations. Accuracy uses 1,044 UA-DETRAC images and 3,600 RoundaboutHD images. Detector latency uses the same 240 images per dataset and covers preprocessing, host-to-device transfer and synchronized network execution. Detector rate is the reciprocal of mean detector time.
+The TensorRT engines are built on the device from the corresponding FP32 ONNX model. Detector input preprocessing is shared across the six configurations. Accuracy uses **542 UA-DETRAC images and 3,088 RoundaboutHD images**, excluding the quantization-calibration images. These are subsets of the 1,044 / 3,600-image full validation sets used in the [workstation detector comparison](compression.md). The RoundaboutHD tracking parking-region rule is not applied to detector AP.
 
-For memory and energy, four fixed decoded source frames are repeated for 60 seconds. Peak unified-memory use is MemTotal − MemAvailable, sampled every 100 ms. Energy per frame is integrated module-input-rail power divided by the completed frame count. File size denotes the PyTorch checkpoint, ONNX model or TensorRT engine as appropriate; memory is whole-device unified-memory use.
+Each backend uses three timing rounds with 30 warm-up calls and 80 timed images per round: **240 timed observations per dataset**. Time covers preprocessing, host/device transfers, synchronized network execution, query decoding and sorting. It excludes file reading, image decoding, AP matching, tracking and display. Detector rate is the reciprocal of mean detector time.
+
+The FP16 engine permits FP16 and TF32. INT8 uses explicit Q/DQ post-training quantization; INT4 quantizes constant-weight GEMM operations, with other operations retaining floating-point execution. Memory and energy use three 60-second windows with fixed decoded source frames. Peak unified-memory use is MemTotal − MemAvailable, sampled every 100 ms. Energy per frame is integrated module-input-rail power divided by the completed frame count, without subtracting idle power. File size denotes the PyTorch checkpoint, ONNX model or TensorRT engine as appropriate; memory includes the operating system and other processes.
 
 ### UA-DETRAC
 
@@ -45,7 +48,9 @@ For memory and energy, four fixed decoded source frames are repeated for 60 seco
 | TensorRT INT8 | 92.05 | 82.63 | 50.50 | 19.80 | 14.36 | 4142.4 | 0.5191 |
 | TensorRT INT4 | 85.96 | 53.78 | 45.39 | 22.03 | 21.22 | 4135.9 | 0.4897 |
 
-These tables reproduce the manuscript's rounded backend results. FP16 reduces detector time by 62.2% on UA-DETRAC and 59.5% on RoundaboutHD relative to PyTorch FP32, with AP decreases of 0.14 and 1.09 percentage points. Energy per frame falls by 71.6% and 60.7%. INT8 produces smaller engine files but is slower than FP16 on both datasets. INT4 reduces RoundaboutHD detector time by a further 2.3%, at an AP loss of 28.96 points relative to FP16. FP16 therefore provides the tested accuracy–speed balance used by the display system.
+These tables reproduce the rounded October 26 locked-clock experiment report; the CSV labels them `manuscript_reported_rounded`. The available local records support the report transcription and protocol, but do not contain the complete locked-clock per-frame and telemetry logs. They are not new measurements from this repository update.
+
+FP16 reduces detector time by 62.2% on UA-DETRAC and 59.5% on RoundaboutHD relative to PyTorch FP32, with AP decreases of 0.14 and 1.09 percentage points. Energy per frame falls by 71.6% and 60.7%. INT8 produces smaller engine files but is slower than FP16 on both datasets. INT4 reduces RoundaboutHD detector time by a further 2.3%, at an AP loss of 28.96 points relative to FP16. FP16 therefore provides the tested accuracy–speed balance used by the display system.
 
 ## Overlap consecutive frames
 
@@ -59,6 +64,8 @@ Only one inference occupies the engine at a time. Tracker updates and display ou
 ## Paired replay: throughput and latency
 
 The replay uses a 1280 × 720, 30 FPS prerecorded road video, the UA-DETRAC pruned detector in TensorRT FP16, 640 × 640 network input, batch size one and a 960 × 540 display window. Video saving and trajectory trails are disabled. Each mode has **three runs**, each with **30 warm-up frames and 180 timed outputs**. All six runs completed their timed outputs.
+
+Both schedules use the same frozen deployment tracker: high-confidence threshold 0.45, observation-noise exponent 1.5, minimum observation/process-noise multipliers 0.5 / 0.5, and small-target damping enabled. The current Sensors tracker defaults were selected later and have not been retimed on Jetson. This experiment isolates the scheduling change within the deployed configuration.
 
 The screen loop includes video reading, preprocessing, inference and transfers, box decoding, tracking, drawing and the first software window paint. Its quantities have separate boundaries:
 
@@ -84,7 +91,7 @@ The table gives the mean and sample standard deviation of the three per-run stat
 
 Overlap improves display throughput by **77.7%** and reduces the mean output interval by **43.8%**. The cost is a **12.6%** increase in mean frame latency and a **7.8%** increase in latency P95. GPU and CPU stage times cannot be added to obtain the output interval under overlap. The software timestamps exclude camera exposure and physical screen refresh.
 
-The [replay CSV](../results/jetson_replay.csv) uses one consistent six-run measurement set; the [per-run CSV](../results/jetson_replay_runs.csv) retains all six repeat summaries. The earlier 11.25 → 21.34 FPS replay is retained in the [v31 archive](../results/archive/v31_jetson_replay.csv). Its mean interval and FPS were carried into the manuscript alongside stage and latency values from the later repeat experiment. That [manuscript transcription](../results/archive/manuscript_20261029_jetson_replay.csv) is archived separately from the consistent measurements above.
+The [replay CSV](../results/jetson_replay.csv) uses one consistent six-run measurement set; the [per-run CSV](../results/jetson_replay_runs.csv) retains all six repeat summaries. The earlier 11.25 → 21.34 FPS replay is retained in the [v31 archive](../results/archive/v31_jetson_replay.csv). The Sensors manuscript still combines that earlier mean interval and FPS with stage and latency values from the later repeat experiment. The same values are recorded in the [manuscript transcription](../results/archive/manuscript_20261029_jetson_replay.csv), separately from the consistent measurements above.
 
 ## Live-camera demonstration
 

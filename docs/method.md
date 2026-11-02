@@ -2,7 +2,7 @@
 
 [README](../README.md) · [API](api.md) · [Ablation](ablation.md) · [Supplementary experiments](supplementary.md)
 
-NAHCTrack means **Noise-Adaptive and History-Calibrated Tracking**. CIAN adapts Kalman covariance; HC-IoU checks candidate detections against accepted box histories. The state, lifecycle and posterior-box output remain shared with the included ByteTrack baseline. The October 29 manuscript clarifies the equations and adds experiments; the tracking defaults are unchanged from the earlier CHART release.
+NAHCTrack means **Noise-Adaptive and History-Calibrated Tracking**. CIAN adapts Kalman covariance; HC-IoU checks candidate detections against accepted box histories. The state, lifecycle and posterior-box output remain shared with the included ByteTrack baseline. The November 1 Sensors manuscript uses the final shared parameters documented below. Version 0.3.0 changes the defaults from the earlier CHART/NAHCTrack releases.
 
 ## CIAN: separate motion consistency and detection confidence
 
@@ -23,30 +23,27 @@ $$
 
 The four observed components are center x/y, aspect ratio and height. Standardization accounts for their different scales. The implementation stores the squared quantity as `nu`: its Mahalanobis form is equivalent here because the baseline filter keeps different observed components uncoupled. The cached innovation uses neutral `R₀`, before applying the current confidence multiplier.
 
-For the next prediction, the manuscript writes the default rule as
+For the next prediction, the final rule is
 
 $$
-q_{t+1}=\begin{cases}
-\min(10,\max(0.5,e_t)),& h\ge64,\\
-\min(7,\max(0.5,0.7e_t)),& h<64.
-\end{cases}
+q_{t+1}=\operatorname{clip}(e_t,0.125,10).
 $$
 
-Height `h` is read from the state before that prediction. This is equivalent to the implementation's nested clipping and small-box factor. New tracks start with `nu = 1`; unmatched tracks retain their last accepted innovation. Changing process noise changes covariance and the later correction gain, not the current predicted mean or an additional IoU gate.
+There is no small-target height damping in this configuration. New tracks start with `nu = 1`; unmatched tracks retain their last accepted innovation. Scaling process noise changes covariance and the later correction gain, not the current predicted mean or an additional IoU gate.
 
 The current matched detection confidence sets
 
 $$
-r_t=\operatorname{clip}\left[\left(\frac{1.5}{1+c_t}\right)^{1.5},0.5,4\right],\qquad R_t=r_tR_{0,t}.
+r_t=\operatorname{clip}\left[\left(\frac{1.5}{1+c_t}\right)^{64},0.001,4\right],\qquad R_t=r_tR_{0,t}.
 $$
 
-With the default exponent and confidence in `[0,1]`, clipping is inactive. At confidence 0.2, 0.5 and 0.9, the multipliers are approximately 1.40, 1 and 0.70. Lower-confidence observations therefore have less influence on the posterior. Ordinary matches and reactivation use the same update order: compute/cache the neutral innovation, then apply the confidence-adaptive observation update.
+The neutral confidence is 0.5. At confidence 0.2, 0.5 and 0.9, the multipliers are 4, 1 and 0.001. Low-confidence measurements have less influence on the posterior, while reliable detections receive a stronger correction. Ordinary matches and reactivation use the same update order: compute/cache the neutral innovation, then apply the confidence-adaptive observation update. The sharp response is part of the tested parameter setting; the sensitivity study includes alternative exponents and lower bounds.
 
 ## HC-IoU: motion-aligned historical overlap
 
 <img src="../assets/history.png" alt="Motion compensation, overlap reliability and stage-specific historical support" width="100%">
 
-Each track stores at most **24 accepted high-confidence boxes**. Select boxes whose confidence reaches the stored-history median. At least four stored and three selected observations are required. Fit a line to center x/y and log width/height, using squared confidence as the weight. Move the current candidate backward to each historical time using the fitted rates; clip each width/height multiplier to `[0.5,2]`.
+Each track stores at most **16 accepted high-confidence boxes**. Select boxes whose confidence reaches the stored-history median. At least four stored and three selected observations are required. Fit a line to center x/y and log width/height, using squared confidence as the weight. Move the current candidate backward to each historical time using the fitted rates; clip each width/height multiplier to `[0.5,2]`.
 
 Let `Iₖ` and `Aₖ` be the intersection and union areas between the historical box and the backward-projected candidate. The pooled support is
 
@@ -67,7 +64,7 @@ Here `T` spans the first and last selected observations, and `g` is the gap from
 
 ### Causal self-check and reference score
 
-Treat up to three stored high-confidence observations as held-out candidates, fitting each only from its preceding observations. Skip observations with insufficient preceding history. This reuses motion fitting and support calculation without recursively invoking self-check.
+Treat up to four stored high-confidence observations as held-out candidates, fitting each only from its preceding observations. Skip observations with insufficient preceding history. This reuses motion fitting and support calculation without recursively invoking self-check.
 
 The reference `s₀` depends on the task:
 
@@ -81,10 +78,10 @@ The trend uses pairwise log-score slopes when at least three valid, positive sco
 
 ## High-confidence association
 
-Detections with confidence above `0.45` enter four ordered steps.
+Detections with confidence above `0.65` enter four ordered steps.
 
 1. **Initial assignment.** Match active and lost tracks with ByteTrack's cost `1 − cⱼuᵢⱼ` and gate `0.8`.
-2. **Active-track reassignment.** A challenger can compete for a detection assigned to an active incumbent only if its raw minimum historical support exceeds the incumbent's raw maximum, its **original** cost is at most `0.8`, and its pooled support is at least `0.5`. Reassign admissible edges with the score below using `s₀ = 1`. Initially matched lost tracks are protected.
+2. **Active-track reassignment.** A challenger can compete for a detection assigned to an active incumbent only if its raw minimum historical support exceeds the incumbent's raw maximum, its **original** cost is at most `0.8`, and its pooled support is at least `0.3`. Reassign admissible edges with the score below using `s₀ = 1`. Initially matched lost tracks are protected.
 3. **First lost-track recovery.** For residual lost tracks and unmatched high-confidence detections, construct a historical reference box and use the fixed-area geometric score described below. Match with cost `1 − cⱼJ_A` and gate `0.8`.
 4. **Second lost-track recovery.** Match remaining pairs with forecast-calibrated historical support and the same high-confidence cost gate. Restore the original identity for successful reactivations.
 
@@ -111,7 +108,7 @@ Three rectangle intersections suffice to evaluate this score. It permits a laggi
 
 ## Low-confidence association
 
-Only still-unmatched confirmed active tracks enter this stage, with detections satisfying `0.1 < c < 0.45`. Calibrate the raw extrema using the median self-check reference:
+Only still-unmatched confirmed active tracks enter this stage, with detections satisfying `0.1 < c < 0.65`. Calibrate the raw extrema using the median self-check reference:
 
 $$
 L=\min(1,s_{\min}/s_0),\qquad U=\min(1,s_{\max}/s_0).
@@ -151,4 +148,4 @@ Detector inference and rendering belong to the calling application; `NAHCTrack.u
 | [`unified_iou.py`](../src/chart/_vendor/unified_iou.py) | Historical support and calibrated similarity |
 | [`stagewise_tracker.py`](../src/chart/_vendor/stagewise_tracker.py) | Association order, policies and lifecycle integration |
 
-Internal `amem` names come from the implementation lineage. NAHCTrack uses CIAN and HC-IoU, not the earlier STE/GCD variants. The [factorial ablation](ablation.md) tests whole stages. [E3](supplementary.md) instead fixes association and replaces only the noise mechanism: CIAN improves on fixed KF and has the lowest RoundaboutHD IDSW, while NSA-KF and DANKF-style attain higher HOTA. These controls do not change the released default.
+Internal `amem` names come from the implementation lineage. NAHCTrack uses CIAN and HC-IoU, not the earlier STE/GCD variants. The [factorial ablation](ablation.md) tests whole stages using the same final settings. The [sensitivity study](supplementary.md) varies eight parameters one at a time; older noise-replacement experiments remain archived under their original settings.

@@ -8,9 +8,9 @@
 
 </div>
 
-<p align="center"><sub>2026 年 10 月 29 日论文与 E1–E4 补充实验 · Python 包 0.2.0 · AGPL-3.0</sub></p>
+<p align="center"><sub>2026 年 11 月 1 日 Sensors 稿 · Python 包 0.3.0 · AGPL-3.0</sub></p>
 
-**NAHCTrack（Noise-Adaptive and History-Calibrated Tracking）** 在 ByteTrack 上结合噪声自适应卡尔曼估计 **CIAN** 与历史校准关联 **HC-IoU**，利用检测置信度和已接受的观测历史维持车辆身份，不需要外观网络或额外的跟踪器权重。仓库原名为 CHART；本次名称更新保留原跟踪机制和默认参数。
+**NAHCTrack（Noise-Adaptive and History-Calibrated Tracking）** 在 ByteTrack 上结合噪声自适应卡尔曼估计 **CIAN** 与历史校准关联 **HC-IoU**，利用检测置信度和已接受的观测历史维持车辆身份，不需要外观网络或额外的跟踪器权重。0.3.0 采用 Sensors 稿的最终参数：强化置信度对观测噪声的调节，将历史容量设为 16，并取消小目标阻尼。旧 CHART 接口继续可用。
 
 <img src="assets/overview.zh-CN.png" alt="NAHCTrack 完整流程：CIAN 预测、高低置信度历史关联、状态更新与轨迹管理" width="100%">
 
@@ -64,53 +64,53 @@ python -m nahctrack track --detections examples/detections.csv --output runs/tra
 
 ## 实验结果
 
-最新稿包含 **16 种跟踪配置、2 个检测器、2 套数据集**。主表采用 UA-DETRAC 的 4 个序列和 RoundaboutHD 的 4 个机位。下表为 **ByteTrack → NAHCTrack**。
+Sensors 稿比较了 **22 种跟踪配置、2 个检测器、2 套数据集**。主表使用 UA-DETRAC 的 4 个序列和 RoundaboutHD 的 4 个机位；RoundaboutHD 各方法采用统一的停车区域评价规则。下表为 **ByteTrack → NAHCTrack**。
 
-| 数据集 | 检测器 | HOTA ↑ | IDF1 ↑ | 身份切换 ↓ |
-|:--|:--|--:|--:|--:|
-| UA-DETRAC | CDFF-DETR | 73.74 → **76.64** | 89.62 → **92.15** | 7 → **3** |
-| UA-DETRAC | 剪枝 CDFF-DETR | 75.85 → **78.70** | 91.10 → **94.19** | 2 → **0** |
-| RoundaboutHD | CDFF-DETR | 45.06 → **47.72** | 45.69 → **48.50** | 109 → **73** |
-| RoundaboutHD | 剪枝 CDFF-DETR | 44.76 → **47.54** | 45.01 → **48.14** | 110 → **71** |
+| 数据集 | 检测器 | HOTA ↑ | AssA ↑ | IDF1 ↑ | 身份切换 ↓ |
+|:--|:--|--:|--:|--:|--:|
+| UA-DETRAC | CDFF-DETR | 74.59 → **80.96** | 74.85 → **80.98** | 90.77 → **94.08** | 5 → **2** |
+| UA-DETRAC | 剪枝 CDFF-DETR | 77.01 → **82.83** | 77.86 → **83.38** | 93.10 → **95.78** | 2 → **0** |
+| RoundaboutHD | CDFF-DETR | 67.60 → **76.60** | 65.79 → **75.82** | 77.01 → **82.89** | 102 → **67** |
+| RoundaboutHD | 剪枝 CDFF-DETR | 67.66 → **76.46** | 66.11 → **75.69** | 76.85 → **82.41** | 95 → **69** |
 
-HOTA 和 IDF1 以百分数报告，对 4 个序列等权平均；IDSW 求和。相较 ByteTrack，NAHCTrack 的身份切换总数减少 **35.5%**，在 4 组对比中均达到最低值（含并列）。其主要优势是身份连续性，部分方法的 HOTA 或 IDF1 更高。所选视角参与过方法开发。
+百分比指标对 4 个序列等权平均，IDSW 求和。NAHCTrack 的身份切换合计由 **204 次降至 138 次，减少 32.4%**，四组 IDSW 均位列前二；在 UA-DETRAC 剪枝检测器及 RoundaboutHD 两种检测器下，HOTA、AssA 与 IDF1 均最优。RoundaboutHD 上，MotionTrack 的 IDSW 更低，SparseTrack 和 TrackSSM 的 MOTA 更高。所选视角也用于参数开发。
 
-<img src="assets/comparison.zh-CN.png" alt="16 种配置的平均处理耗时、IDF1 与身份切换气泡图" width="100%">
+<img src="assets/comparison.zh-CN.png" alt="22 种配置的四组 IDSW、HOTA 与 IDF1 三维对比" width="100%">
 
-横轴为对数尺度的平均处理耗时，纵轴为 IDF1，气泡大小表示 IDSW；空心与实心区分是否使用 ReID。StrongSORT++ 包含离线 AFLink/GSI 的摊销耗时。[完整结果](docs/results.md)与 [64 行数据](results/tracker_comparison.csv)保留了全部方法，包括 FastTracker 和 TrackTrack。
+三轴为 **IDSW、HOTA 与 IDF1**，轴外投影保留真实指标位置；空心与实心表示未使用和使用 ReID，空心红星表示 NAHCTrack。浅红区域表示 IDSW 不少于、HOTA 和 IDF1 不高于本方法的范围。[完整结果](docs/results.md)与 [88 行数据](results/tracker_comparison.csv)包含 SparseTrack、MotionTrack、ConfTrack、TrackSSM、SU-T 和 SRITrack。
 
-### 检测与跟踪分段耗时
+### 跟踪耗时
 
-| 设置 | 检测（ms/帧） | 跟踪（ms/帧） | 总耗时（ms/帧） | 速率（FPS） |
-|:--|--:|--:|--:|--:|
-| UA · CDFF-DETR | 39.56 | 11.37 | 51.35 | 19.5 |
-| UA · 剪枝 | 35.60 | 11.31 | 47.33 | 21.1 |
-| RoundaboutHD · CDFF-DETR | 48.12 | 73.55 | 122.01 | 8.2 |
-| RoundaboutHD · 剪枝 | 44.54 | 72.91 | 117.82 | 8.5 |
+| 设置 | NAHCTrack（ms/帧） |
+|:--|--:|
+| UA · CDFF-DETR | 13.14 |
+| UA · 剪枝 | 13.22 |
+| RoundaboutHD · CDFF-DETR | 36.26 |
+| RoundaboutHD · 剪枝 | 36.13 |
 
-上表为 NAHCTrack 的工作站实测。检测含预处理、推理与后处理，跟踪含跟踪器调用及结果整理，总时间另含分段间少量调用开销。[完整计时表](results/timing_stages.csv)给出所有方法与重复间标准差。在线计时不含解码、绘图与写盘；历史和新增批次的线程设置见[评测协议](docs/evaluation.md)，总时间差不能全部归因于跟踪算法。
+这里统计跟踪阶段，不含检测推理、解码和显示，**不能直接作为完整系统 FPS**。NAHCTrack 无需 ReID 网络，跟踪耗时较各设置最快的 ReID 配置降低 81.7%–85.4%。[计时协议与硬件](docs/evaluation.md)分别说明当前跟踪计时、归档的完整流水线计时以及嵌入式显示吞吐率。
 
-### 补充实验
+### 模块与参数实验
 
-| 实验 | 结论 | 数据 |
-|:--|:--|:--|
-| **E1 · 停车区域评估** | 剪枝 RoundaboutHD 上，固定静止轨迹过滤使 NAHCTrack 的 MOTA 从 −93.52 变为 55.31、IDF1 从 48.14 变为 74.51，IDSW 保持 71。变化来自评价范围。 | [原始](results/parking_original.csv) · [过滤后](results/parking_filtered.csv) |
-| **E2 · 参数敏感性** | 六组单参数扫描保留原默认值。过程噪声上限在默认值附近较稳定，各指标最优点并不相同。 | [70 行](results/sensitivity.csv) |
-| **E3 · 噪声替换** | 固定关联后，CIAN 在 RoundaboutHD 的 IDSW 最低，为 71；NSA-KF 与 DANKF 式移植的 HOTA 更高，完整保留五组对照。 | [10 行](results/noise_ablation.csv) |
-| **E4 · 分段计时** | 直接测量检测与跟踪阶段，区分检测成本和关联开销。StrongSORT++ 保留完整序列的离线处理时间。 | [64 行](results/timing_stages.csv) |
-
-[补充协议与完整分析](docs/supplementary.md) · [八组合模块消融](docs/ablation.md)
+[八组合消融](docs/ablation.md)在最终公共参数下比较 CIAN（A）、高置信度 HC-IoU（B）和低置信度 HC-IoU（C）。[八参数敏感性实验](docs/supplementary.md)保留全部 98 个数据集级实测点。默认参数或评价范围不同的历史实验放在[归档目录](results/archive/README.md)。
 
 <details>
 <summary><strong>查看 CIAN、HC-IoU 与参数敏感性图</strong></summary>
 
-<img src="assets/cian.zh-CN.png" alt="CIAN 的标准化新息、置信度映射与因果更新顺序" width="100%">
-<img src="assets/history.zh-CN.png" alt="历史重叠、可靠度和高低置信度关联" width="100%">
-<img src="assets/sensitivity.zh-CN.png" alt="两个数据集的六组参数扫描" width="100%">
+<img src="assets/cian.zh-CN.png" alt="最终参数下 CIAN 的过程噪声、观测噪声和执行顺序" width="100%">
+<img src="assets/history.zh-CN.png" alt="运动补偿历史与高低置信度关联校准" width="100%">
+<img src="assets/sensitivity-observation.zh-CN.png" alt="检测分组与状态估计参数的敏感性" width="100%">
+<img src="assets/sensitivity-history.zh-CN.png" alt="数据关联与历史校准参数的敏感性" width="100%">
 
-[方法文档](docs/method.md)给出公式和源码对应关系。敏感性耗时来自独立计时批次，保留重复间波动，不据微小均值差宣称稳定加速。
+[方法文档](docs/method.md)给出公式与源码对应关系。两个数据集采用同一组参数，各指标的最高点不必相同。
 
 </details>
+
+### 定性可视化
+
+<img src="assets/qualitative-identity.png" alt="八种方法在遮挡前、中、后的身份保持对比" width="100%">
+
+在图示两个遮挡窗口内，NAHCTrack 保持同一身份，分别匹配 **72/73、58/61** 个真值观测。八行图片为各方法使用相同展示帧与裁剪区域。[完整定性分析](docs/qualitative.md)还展示轨迹连续性和空间漏匹配：最长同 ID 连续匹配为 **140、119 帧**，与 TrackSSM 并列；在热图所示区域内，漏匹配较 ByteTrack 分别减少 **38.6%、61.1%**。
 
 ## 嵌入式部署
 
@@ -120,7 +120,7 @@ HOTA 和 IDF1 以百分数报告，对 4 个序列等权平均；IDSW 求和。�
 
 在同批次、每模式重复三次的 720p 视频回放中，帧间重叠使显示吞吐率由 **11.43 提高至 20.31 FPS**，单帧端到端延迟均值则由 **87.39 增至 98.36 ms**。早期回放结果单独留档。论文另已完成 `640 × 480` 路侧采集、跟踪与显示的实地展示，该展示与定量回放测试分别报告。[设备、计时标准与延迟表](docs/deployment.md)。
 
-[剪枝说明](docs/compression.md)保留最新论文检测表。其运算量与 v31 历史 profiler 的报告口径尚未统一，相关数据分别展示，不混算压缩收益。
+[剪枝说明](docs/compression.md)采用六组 AP 复算与检测计时结果：剪枝使 UA-DETRAC、RoundaboutHD 的检测耗时分别减少 15.1%、13.3%。实测记录与论文转录不一致的数值分别保留。上述 Jetson 回放使用早期冻结跟踪参数，尚未按 0.3.0 默认值重新计时。
 
 ## 仓库内容
 
@@ -129,7 +129,7 @@ HOTA 和 IDF1 以百分数报告，对 4 个序列等权平均；IDSW 求和。�
 | [`src/nahctrack/`](src/nahctrack/) | 新名称下的公开入口 |
 | [`src/chart/`](src/chart/) | 共享跟踪实现及旧版兼容入口 |
 | [`docs/method.md`](docs/method.md)、[`docs/api.md`](docs/api.md) | 公式、源码说明与接入方式 |
-| [`docs/results.md`](docs/results.md)、[`docs/supplementary.md`](docs/supplementary.md) | 主表与 E1–E4 实验 |
+| [`docs/results.md`](docs/results.md)、[`docs/supplementary.md`](docs/supplementary.md) | 22 种配置主表、消融与参数实验 |
 | [`docs/reproducibility.md`](docs/reproducibility.md) | 可复现范围、外部输入与运行步骤 |
 | [`results/`](results/) | 聚合数据及统计口径 |
 | [`tests/`](tests/) | 参考回归、API 与命令行测试 |

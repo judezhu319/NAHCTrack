@@ -36,20 +36,22 @@ def box(score=.9, x=100., cls=0):
 
 @pytest.fixture(scope="module")
 def reference():
-    path = Path(__file__).parent / "fixtures" / "reference_720_frames.json"
+    path = Path(__file__).parent / "fixtures" / "sensors_reference_2880_frames.json"
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("fps", [30, 15])
-@pytest.mark.parametrize("method,factory", [("baseline", ByteTrack), ("ours", CHART)])
-def test_exact_frozen_reference_for_720_updates(reference, fps, method, factory):
-    expected_frames = reference[f"{method}_{fps}"]
+@pytest.mark.parametrize("cell", ["baseline", "A", "B", "C", "AB", "AC", "BC", "ABC"])
+def test_exact_experiment_reference_for_2880_updates(reference, fps, cell):
+    expected_frames = reference[f"{cell}_{fps}"]
     assert len(expected_frames) == 180
-    tracker = factory(frame_rate=fps)
+    config = TrackerConfig.from_ablation(cell)
+    assert config.ablation == cell
+    tracker = CHART(frame_rate=fps, config=config)
     for frame, (dets, expected) in enumerate(zip(reference_frames(), expected_frames), 1):
         actual = tracker.update(dets, image_shape=(540, 960))
         np.testing.assert_array_equal(actual, np.asarray(expected).reshape(-1, 8),
-                                      err_msg=f"{method} at {fps} fps, frame {frame}")
+                                      err_msg=f"{cell} at {fps} fps, frame {frame}")
         assert tracker.frame_id == frame
 
 
@@ -64,7 +66,7 @@ def test_original_coordinates_class_and_detection_index(factory):
     assert rows[0, 4] == 1
     assert rows[0, 6] == 2
     assert rows[0, 7] == 1
-    assert tracker.parameters["track_thresh"] == .45
+    assert tracker.parameters["track_thresh"] == .65
     assert tracker.parameters["track_buffer"] == 25
 
 
@@ -88,7 +90,7 @@ def test_low_score_continuation_gap_reactivation_and_expiry(factory):
 @pytest.mark.parametrize("factory", [CHART, ByteTrack])
 def test_low_scores_do_not_initialize_and_unconfirmed_track_is_removed(factory):
     tracker = factory()
-    for score in (.3, .09, .1, .45):
+    for score in (.3, .09, .1, .45, .55, .65):
         assert tracker.update(box(score), (540, 960)).shape == (0, 8)
     assert tracker.update(box(), (540, 960)).shape == (0, 8)
     assert tracker.update([], (540, 960)).shape == (0, 8)
@@ -119,20 +121,33 @@ def test_parallel_instances_preserve_reference(reference):
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(run, factories))
     for factory, frames in zip(factories, results):
-        expected = reference["ours_30" if factory is CHART else "baseline_30"]
+        expected = reference["ABC_30" if factory is CHART else "baseline_30"]
         for actual, wanted in zip(frames, expected):
             np.testing.assert_array_equal(actual, np.asarray(wanted).reshape(-1, 8))
 
 
-@pytest.mark.parametrize("name", ["baseline", "A", "B", "C", "AB", "AC", "BC", "ABC"])
-def test_all_factorial_configurations_run(name, reference):
-    config = TrackerConfig.from_ablation(name)
-    assert config.ablation == name
-    tracker = CHART(config=config)
-    for frame, dets in enumerate(reference_frames()):
-        rows = tracker.update(dets, (540, 960))
-        assert rows.ndim == 2 and rows.shape[1] == 8
-        assert np.isfinite(rows).all()
-        if name in ("baseline", "ABC"):
-            key = "baseline_30" if name == "baseline" else "ours_30"
-            np.testing.assert_array_equal(rows, np.asarray(reference[key][frame]).reshape(-1, 8))
+def test_paper_parameters_and_no_size_specific_damping():
+    from chart._vendor.amem.noise import apply_small_target, q_scale_from_consistency
+
+    tracker = CHART()
+    cfg = tracker._backend.noise_cfg
+    assert (cfg.beta_R, cfg.r_min, cfg.r_max) == (64., .001, 4.)
+    assert (cfg.beta_Q, cfg.q_min, cfg.q_max) == (.5, .125, 10.)
+    scales = q_scale_from_consistency(np.array([.01, 1., 100.]), cfg)
+    np.testing.assert_array_equal(scales, [.125, 1., 10.])
+    for height in (20., 64., 180.):
+        np.testing.assert_array_equal(
+            apply_small_target(scales.copy(), np.full(3, height), cfg), scales)
+    for frame in range(30):
+        tracker.update(box(x=100. + frame), (540, 960))
+    assert {len(history) for history in tracker._backend.anchors.values()} == {16}
+    tracker.reset()
+    assert tracker._backend.noise_cfg.small_q_damp == 1.
+    assert tracker.parameters["track_thresh"] == .65
+
+
+def test_paper_reference_equals_neutral_ablation(reference):
+    tracker = ByteTrack()
+    for dets, expected in zip(reference_frames(), reference["baseline_30"]):
+        np.testing.assert_array_equal(tracker.update(dets, (540, 960)),
+                                      np.asarray(expected).reshape(-1, 8))

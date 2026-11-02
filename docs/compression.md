@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Evaluation](evaluation.md) · [Deployment](deployment.md) · [Detector comparison CSV](../results/detector_comparison.csv) · [Compression CSV](../results/detector_compression.csv)
 
-NAHCTrack uses original and pruned CDFF-DETR detections to test whether noise adaptation and history-calibrated association remain effective after detector compression. On UA-DETRAC, pruning reduces measured detector time from **30.91 to 27.45 ms** while AP changes from **85.45% to 85.72%**. The detector weights and training/pruning pipeline are outside this tracker release.
+NAHCTrack uses original and pruned CDFF-DETR detections to test whether noise adaptation and history-calibrated association remain effective after detector compression. The latest paired detector measurements reduce detection time from **25.67 to 21.81 ms** on UA-DETRAC and from **27.26 to 23.65 ms** on RoundaboutHD. Detector weights and the training/pruning pipeline are outside this tracker release.
 
 ## Layer profile and coupled removal
 
@@ -28,28 +28,46 @@ A global threshold yields different sparsity levels across groups. Dependency-aw
 | RepC3 projection | 128 | 40 |
 | ScalSeq projection | 128 | 40 |
 
-The 149-layer profile describes the UA-DETRAC pair. The RoundaboutHD checkpoint pair also differs in its Faster_Block/CGLU configuration, so that pair does not isolate channel removal alone.
+The 149-layer profile describes the UA-DETRAC pair. The current RoundaboutHD comparison uses a 12.3 M-parameter original detector. Its original and pruned models both use Faster_Block without CGLU and share the same backbone/head configuration and module types. Their saved records do not establish that this original checkpoint is the direct parent of the pruned checkpoint.
 
-## Latest manuscript comparison
+## Detection accuracy and time
 
-The current manuscript compares three UA-DETRAC detector configurations. The table and linked CSV reproduce its rounded values.
+These results use the October 31 full-validation AP recomputation and the three-detector timing batches. AP50 and AP are percentages. The [CSV](../results/detector_comparison.csv) retains unrounded measurements and their source labels.
 
-| Detector | Parameters, M | Operations, G | Weights, MiB | AP50, % | AP, % | Detector time, ms | Detector rate, FPS |
-|:--|--:|--:|--:|--:|--:|--:|--:|
-| RT-DETR-R18 | 19.9 | 57.0 | 38.6 | 97.04 | 85.33 | 27.41 | 36.5 |
-| CDFF-DETR | 12.3 | 55.1 | 23.9 | 97.89 | 85.45 | 30.91 | 32.3 |
-| **CDFF-DETR (pruned)** | **8.9** | **39.7** | **17.4** | 97.57 | **85.72** | 27.45 | 36.4 |
+| Dataset | Detector | AP50 | AP | Detector time, ms | Detector rate, FPS |
+|:--|:--|--:|--:|--:|--:|
+| UA-DETRAC | RT-DETR-R18 | 98.04 | 85.76 | 21.56 | 46.39 |
+| UA-DETRAC | CDFF-DETR | 97.90 | 85.40 | 25.67 | 38.96 |
+| UA-DETRAC | CDFF-DETR (pruned) | 97.58 | 85.72 | 21.81 | 45.86 |
+| RoundaboutHD | RT-DETR-R18 | 91.54 | 81.66 | 21.37 | 46.79 |
+| RoundaboutHD | CDFF-DETR | 92.98 | 84.92 | 27.26 | 36.68 |
+| RoundaboutHD | CDFF-DETR (pruned) | 91.98 | 83.38 | 23.65 | 42.28 |
 
-Relative to unpruned CDFF-DETR, the manuscript reports 27.6% fewer parameters, 27.9% fewer operations and a 27.2% smaller checkpoint. AP50 decreases by 0.32 percentage points and AP increases by 0.27 points. Detector time falls by 11.2%, corresponding to a 12.6% higher detector rate. These reported changes are retained in the [compression CSV](../results/detector_compression.csv); they should not be treated as newly measured full-precision profile values.
+Pruning reduces mean detector time by **15.1% / 13.3%** on UA-DETRAC / RoundaboutHD, with detector rate increasing by **17.7% / 15.3%**. AP changes by **+0.31 / −1.54 percentage points**, calculated before rounding. On UA-DETRAC, RT-DETR-R18 and pruned CDFF-DETR have close mean times and their ordering differs across repeats. On RoundaboutHD, all three repeats order the detectors from fastest to slowest as RT-DETR-R18, pruned CDFF-DETR and original CDFF-DETR.
 
-Pruned CDFF-DETR reaches almost the same detector time as RT-DETR-R18, with higher AP and fewer parameters in this comparison. With its pruned detections, NAHCTrack improves HOTA over ByteTrack by 2.85 points on UA-DETRAC and 2.78 points on RoundaboutHD. See the [tracking comparison](results.md) and [component ablation](ablation.md).
+With pruned detections, the current NAHCTrack configuration improves HOTA over its matched ByteTrack baseline by 5.82 points on UA-DETRAC and 8.80 points on RoundaboutHD. See the [tracking comparison](results.md) and [component ablation](ablation.md).
 
-## Accuracy, resource and timing protocol
+## Checkpoint and operation profiles
 
-AP50 uses confidence-ranked, one-to-one detection matching at IoU 0.5. AP averages thresholds 0.50, 0.55, …, 0.95, with class averaging. Detection validation and car-only tracking have different sample and class scopes. Checkpoint size is file size in MiB, not runtime memory consumption.
+Parameters below count the saved, unfused checkpoint. Operations are the fused-model THOP estimate at 640 × 640, counting a multiply-add as two operations. The estimate covers supported modules; it is not an exhaustive count of functional and attention operations. File size is the saved checkpoint size in MiB.
 
-The current UA-DETRAC timing uses the unified detector-stage benchmark on the AMD Ryzen 7 6800H/Radeon RX 6800S workstation, with 24 GB RAM, Windows 11, ONNX Runtime DirectML, FP32 and batch size one. Every detector receives a 640 × 640 input. Each configuration has **240 timed observations**: four 20-frame clips, repeated three times, with one detector session active. Time includes preprocessing, network execution and detection postprocessing; it excludes video decoding, tracking, rendering and disk writes. The unrounded CDFF-DETR means are 30.913251 and 27.452192 ms.
+| Dataset | Detector | Parameters, M | Operations, G | Checkpoint, MiB |
+|:--|:--|--:|--:|--:|
+| UA-DETRAC | RT-DETR-R18 | 20.09 | 56.95 | 38.63 |
+| UA-DETRAC | CDFF-DETR | 12.31 | 58.34 | 23.88 |
+| UA-DETRAC | CDFF-DETR (pruned) | 8.87 | 39.71 | 17.35 |
+| RoundaboutHD | RT-DETR-R18 | 20.09 | 56.95 | 38.59 |
+| RoundaboutHD | CDFF-DETR | 12.31 | 58.34 | 23.83 |
+| RoundaboutHD | CDFF-DETR (pruned) | 9.00 | 40.78 | 17.49 |
 
-Detector rate is 1000 / mean detector time in ms, calculated before rounding. The complete detection-plus-tracking measurements use their own timing batches and boundaries; the detector values above should not be substituted into those totals.
+The source profiles give parameter reductions of **27.9% / 26.9%**, operation reductions of **31.9% / 30.1%** and checkpoint-size reductions of **27.3% / 26.6%** on UA-DETRAC / RoundaboutHD. The two pruned detectors have different channel widths, so their resource counts are reported separately.
 
-The [archived v31 comparison](../results/archive/v31_detector_comparison.csv) preserves the earlier five-detector tables and their benchmark protocol. Its fused-model UA-DETRAC operation count is 58.336 G, whereas the latest manuscript reports 55.1 G. A common-protocol profile reconciling those counts is not available, so the two tables remain separate. The archived 31.9% operation reduction and historical detector timings are not mixed with the current manuscript table.
+The [Sensors manuscript transcription](../results/archive/sensors_20261101_detector_comparison.csv) preserves its common resource columns and UA-DETRAC RT-DETR-R18 AP50/AP of 97.04/85.26. The corresponding source recomputation gives 98.04/85.76, and the source profiles differ from the manuscript's 55.1 G original-detector count. The tables above use the recorded measurements. The [October 29 table](../results/archive/manuscript_20261029_detector_comparison.csv) and [v31 table](../results/archive/v31_detector_comparison.csv) remain available as earlier versions.
+
+## Accuracy and timing protocol
+
+Detection accuracy uses **1,044 UA-DETRAC images** with four-class macro averaging (car, bus, van, others), and **3,600 RoundaboutHD images** with two-class macro averaging (car, truck). All 300 detector queries are retained for confidence-ranked, one-to-one AP matching, without a tracking confidence cutoff or NMS. AP50 uses IoU 0.5; AP averages IoU thresholds 0.50, 0.55, …, 0.95. The RoundaboutHD parking-region rule applies to tracking evaluation, not detector AP. Jetson backend accuracy uses a separate [held-out subset](deployment.md#platform-and-detector-benchmark).
+
+Detector timing uses the AMD Ryzen 7 6800H / Radeon RX 6800S workstation with 24 GB RAM, Windows 11, ONNX Runtime DirectML, FP32, one thread and batch size one. Each dataset supplies the same 80 images to all three detectors, repeated three times with model and sequence order rotated. Each configuration therefore has **240 timed observations**. Time includes preprocessing, network execution and detection postprocessing; it excludes video decoding, tracking, rendering and disk writes.
+
+Detector rate is 1000 divided by the unrounded mean detector time in ms. This experiment measures detector time independently. Its values should not be added to tracking times from another batch and presented as measured end-to-end performance.

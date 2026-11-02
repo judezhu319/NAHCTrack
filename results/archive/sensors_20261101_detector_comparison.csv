@@ -1,0 +1,7 @@
+dataset,detector,parameters_million,operations_billion,weights_mib,ap50_percent,ap_percent,detector_time_ms,detector_rate_fps,value_status
+UA-DETRAC,RT-DETR-R18,19.9,57.0,38.6,97.04,85.26,21.56,46.39,sensors_manuscript_20261101_reported_rounded
+UA-DETRAC,CDFF-DETR,12.3,55.1,23.9,97.9,85.4,25.67,38.96,sensors_manuscript_20261101_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),8.9,39.7,17.4,97.58,85.72,21.81,45.86,sensors_manuscript_20261101_reported_rounded
+RoundaboutHD,RT-DETR-R18,19.9,57.0,38.6,91.54,81.66,21.37,46.79,sensors_manuscript_20261101_reported_rounded
+RoundaboutHD,CDFF-DETR,12.3,55.1,23.9,92.98,84.92,27.26,36.68,sensors_manuscript_20261101_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),8.9,39.7,17.4,91.98,83.38,23.65,42.28,sensors_manuscript_20261101_reported_rounded

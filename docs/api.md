@@ -76,9 +76,9 @@ Each instance maintains independent track IDs and stream state. An internal upda
 
 ### Paper configuration and ablations
 
-The public configuration keeps the paper's thresholds fixed: minimum confidence `0.1`, high-score threshold `0.45`, high-score assignment cost gate `0.8` and track-buffer parameter `25`. Frame rate scales the lifecycle buffer as in the underlying ByteTrack implementation. The demonstrated `30` FPS is an example; use the actual source rate.
+The public configuration keeps the paper's thresholds fixed: minimum confidence `0.1`, high-score threshold `0.65`, high-score assignment cost gate `0.8` and track-buffer parameter `25`. Frame rate scales the lifecycle buffer as in the underlying ByteTrack implementation. The demonstrated `30` FPS is an example; use the actual source rate.
 
-The frozen implementation uses strict score inequalities: high-score detections have `confidence > 0.45`, and low-score detections have `0.1 < confidence < 0.45`. A score exactly equal to `0.45` belongs to neither stage and is excluded; scores at or below `0.1` are also excluded.
+The frozen implementation uses strict score inequalities: high-score detections have `confidence > 0.65`, and low-score detections have `0.1 < confidence < 0.65`. A score exactly equal to `0.65` belongs to neither stage and is excluded; scores at or below `0.1` are also excluded.
 
 The three paper factors can be enabled independently:
 
@@ -88,9 +88,11 @@ from nahctrack import NAHCTrack, TrackerConfig
 tracker = NAHCTrack(frame_rate=25, config=TrackerConfig.from_ablation("AB"))
 ```
 
-Accepted names are `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` and `ABC`. A is CIAN, B is the complete high-score history recovery stage, and C is low-score history screening. `NAHCTrack()` selects `ABC`. `ByteTrack()` selects the matched baseline. All combinations retain the same thresholds and lifecycle settings.
+Accepted names are `baseline`, `A`, `B`, `C`, `AB`, `AC`, `BC` and `ABC`. A is CIAN, B is the complete high-score history recovery stage, and C is low-score history screening. `NAHCTrack()` selects `ABC`. `ByteTrack()` selects the matched baseline. All combinations retain the same thresholds and lifecycle settings. `ByteTrack()` and `NAHCTrack(config=TrackerConfig.from_ablation("baseline"))` run the same neutral configuration. This is the paired ByteTrack configuration in the current manuscript, rather than an assertion that every upstream ByteTrack release uses these defaults.
 
-`tracker.frame_id` reports the number of processed frames, including empty frames. `tracker.stage_counts` exposes cumulative matching counters for NAHCTrack and an empty dictionary for the native baseline. These counters describe processing activity, not evaluated ID switches or accuracy.
+Version 0.3.0 also uses history capacity 16, four causal self-check samples, competitor support threshold 0.3, process-noise range [0.125, 10], observation-noise range [0.001, 4] and observation exponent 64. Small-target damping is disabled. Upgrading from 0.2.0 changes tracking results even when using the legacy CHART import. The [method note](method.md) explains these settings.
+
+`tracker.frame_id` reports the number of processed frames, including empty frames. `tracker.stage_counts` exposes cumulative matching counters for both NAHCTrack and the neutral ByteTrack configuration. These counters describe processing activity, not evaluated ID switches or accuracy.
 
 ## Detection files and MOT-style output
 

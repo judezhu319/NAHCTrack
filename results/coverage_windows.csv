@@ -1,0 +1,17 @@
+dataset,detector,sequence,start,end,tracker,matched,fn,gt,longest_same_id,local_id_changes,local_fragments
+ua,cdff,MVI_40131,1436,1576,SORT,139,2,141,139,0,0
+ua,cdff,MVI_40131,1436,1576,OC-SORT,139,2,141,139,0,0
+ua,cdff,MVI_40131,1436,1576,Deep SORT,130,11,141,128,0,1
+ua,cdff,MVI_40131,1436,1576,Deep OC-SORT,140,1,141,140,0,0
+ua,cdff,MVI_40131,1436,1576,MotionTrack,139,2,141,139,0,0
+ua,cdff,MVI_40131,1436,1576,TrackSSM,140,1,141,140,0,0
+ua,cdff,MVI_40131,1436,1576,ByteTrack,135,6,141,130,0,1
+ua,cdff,MVI_40131,1436,1576,NAHCTrack,140,1,141,140,0,0
+roundhd,prune,cam01,305,424,SORT,117,3,120,117,0,0
+roundhd,prune,cam01,305,424,OC-SORT,117,3,120,117,0,0
+roundhd,prune,cam01,305,424,Deep SORT,107,13,120,104,0,1
+roundhd,prune,cam01,305,424,Deep OC-SORT,117,3,120,117,0,0
+roundhd,prune,cam01,305,424,MotionTrack,119,1,120,119,0,0
+roundhd,prune,cam01,305,424,TrackSSM,119,1,120,119,0,0
+roundhd,prune,cam01,305,424,ByteTrack,108,12,120,104,0,1
+roundhd,prune,cam01,305,424,NAHCTrack,119,1,120,119,0,0

@@ -25,9 +25,9 @@ implementation is retained and checked against the frozen reference fixture.
 Historical internal helper names remain to avoid a broad algorithm refactor;
 they do not enable STE or GCD in the published CHART configuration.
 
-The optional CDFF-DETR inference adapter uses ONNX Runtime. Two unpruned
-CDFF-DETR ONNX models trained for UA-DETRAC and RoundaboutHD are distributed
-as release assets under AGPL-3.0. They were exported from the project's
-customized Ultralytics RT-DETR implementation; see [Ultralytics](https://github.com/ultralytics/ultralytics).
+The optional CDFF-DETR inference adapter uses ONNX Runtime with locally supplied
+models. The experiment models were exported from the project's customized
+Ultralytics RT-DETR implementation; see [Ultralytics](https://github.com/ultralytics/ultralytics).
 ONNX Runtime is a separately installed dependency under its own license.
-Raw dataset images and unpublished manuscript drafts are not distributed.
+Detector weights, raw dataset images, videos, ground-truth annotations and
+unpublished manuscript drafts are not distributed.

@@ -1,4 +1,4 @@
-# Detector weights are distributed as release assets, outside the source tree.
+# Detector weights and private experiment inputs are not distributed.
 *.pt
 *.pth
 *.ckpt

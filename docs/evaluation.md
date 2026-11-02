@@ -4,12 +4,16 @@
 
 ## Datasets
 
+Download the source data from the [UA-DETRAC project page](https://sites.google.com/view/daweidu/projects/ua-detrac) and the [RoundaboutHD repository](https://github.com/siri-rouser/RoundaboutHD) / [data archive](https://doi.org/10.15125/BATH-01574). The experiments use the subsets below, not the complete datasets. Raw images, videos and ground-truth annotations are not redistributed here.
+
 | Dataset | Evaluated views | Frames | Native resolution | Source rate | Valid boxes | Identities |
 |:--|:--|--:|:--|--:|--:|--:|
 | UA-DETRAC | MVI_39851, MVI_40131, MVI_40992, MVI_63553 | 6,630 | 960 × 540 | 25 FPS | 30,258 | 299 |
 | RoundaboutHD | cam01–cam04, 1,800 frames each | 7,200 | 3840 × 2160 | 15 FPS | 46,546 | 239 |
 
 UA-DETRAC evaluates cars, including occluded and truncated boxes. Its 172 frames without listed targets are evaluated as empty frames; no parking polygons are applied. RoundaboutHD evaluates vehicles as one class, using original zero-based frames 7200–8999 per camera, renumbered locally. These eight views informed method development and parameter selection. Detector AP uses separate image sets and class scopes.
+
+Detection directly resizes each image to 640 × 640, converts BGR to RGB and normalizes pixel values by 255. Predicted boxes are mapped back to original-image coordinates before tracking. The parking-region treatment below is an evaluation step, not image preprocessing or an online tracking operation.
 
 ## RoundaboutHD parking regions
 

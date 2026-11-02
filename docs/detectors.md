@@ -1,26 +1,24 @@
-# Original CDFF-DETR detectors
+# Local CDFF-DETR inference
 
-The `cdff-detr-v1` release provides two trained, **unpruned** CDFF-DETR detectors as FP32 ONNX files. Both source checkpoints have **12,310,280 parameters**. The weights are included in the ONNX graphs; no additional PyTorch checkpoint or custom Ultralytics installation is needed for inference.
+The optional adapter runs compatible local FP32 ONNX exports of the original CDFF-DETR detectors. The two source checkpoints used in the experiments have **12,310,280 parameters** each. **Detector weights are not distributed by this repository.** The adapter contains inference code, not a model or a detector-training pipeline.
 
-| File | Training dataset | Detector classes | Default tracking input |
+| Model preset | Training dataset | Detector classes | Default tracking input |
 |:--|:--|:--|:--|
-| `cdff_detr_ua.onnx` | UA-DETRAC | car, bus, van, others | car only |
-| `cdff_detr_roundhd.onnx` | RoundaboutHD | car, bus, truck, motorcycle | all four classes |
+| `ua` | UA-DETRAC | car, bus, van, others | car only |
+| `roundhd` | RoundaboutHD | car, bus, truck, motorcycle | all four classes |
 
-Pruned checkpoints and detector training code are not included. The repository's tracking comparison retains both original and pruned experimental results.
+The repository's tracking comparison retains both original and pruned experimental results. Running the detector example requires a local model that follows the interface below; alternatively, supply detection arrays or CSV files directly to the tracker.
 
-## Download and run
+## Run a local model
 
-While the repository is private, use a GitHub account with access to download its release assets:
+Replace the model path with your compatible local ONNX file:
 
 ```bash
-gh auth login
-gh release download cdff-detr-v1 --repo judezhu408/NAHCTrack --dir weights
 python -m pip install -e ".[detector]"
-python examples/track_video.py --weights weights/cdff_detr_ua.onnx --dataset ua --source input.mp4 --output runs/tracks.txt
+python examples/track_video.py --weights /path/to/local_model.onnx --dataset ua --source input.mp4 --output runs/tracks.txt
 ```
 
-For RoundaboutHD, use `weights/cdff_detr_roundhd.onnx` and `--dataset roundhd`. Match the file to the dataset flag: the flag selects class names and filtering, not a different model. The example reads the video FPS; use `--frame-rate 25` (UA-DETRAC) or `--frame-rate 15` (RoundaboutHD) when input metadata is unavailable or incorrect.
+For a compatible RoundaboutHD model, use `--dataset roundhd`. Match the file to the dataset flag: the flag selects class names and filtering, not a different model. The example reads the video FPS; use `--frame-rate 25` (UA-DETRAC) or `--frame-rate 15` (RoundaboutHD) when input metadata is unavailable or incorrect.
 
 The default provider is `CPUExecutionProvider`. For CUDA or DirectML, install the corresponding ONNX Runtime package instead of the CPU package and pass `--provider CUDAExecutionProvider` or `--provider DmlExecutionProvider`. Hardware and provider affect speed; the example does not imply a particular real-time rate.
 
@@ -28,7 +26,7 @@ The default provider is `CPUExecutionProvider`. For CUDA or DirectML, install th
 from nahctrack import NAHCTrack
 from nahctrack.detector import CDFFDetector
 
-detector = CDFFDetector("weights/cdff_detr_ua.onnx", dataset="ua")
+detector = CDFFDetector("/path/to/local_model.onnx", dataset="ua")
 tracker = NAHCTrack(frame_rate=25)
 # image: a BGR uint8 NumPy array from cv2.imread or VideoCapture.
 tracks = tracker.update(detector(image), image_shape=image.shape[:2])
@@ -42,4 +40,4 @@ Each query uses its highest-scoring class. Scores must be **strictly greater tha
 
 The video example processes every decoded frame and writes ten columns: `frame, id, x, y, w, h, confidence, class_id, -1, -1`, with one-based frame numbers. The class ID is zero-based; map it to the target evaluator's class convention when needed. Detection and tracking use the original image coordinates.
 
-The ONNX files omit source-machine paths and training records. They are inference exports of the trained detectors, not a detector-training release. They use the repository's AGPL-3.0 license and its retained third-party notices.
+The published adapter uses the repository's AGPL-3.0 license and retained third-party notices. Any locally supplied model remains subject to its own source and licensing terms.

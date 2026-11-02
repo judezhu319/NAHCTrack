@@ -44,15 +44,25 @@ python -m nahctrack track --detections examples/detections.csv --output runs/tra
 
 ## CDFF-DETR detectors
 
-The release provides the two **unpruned CDFF-DETR detectors, approximately 12.3M parameters each**, used for UA-DETRAC and RoundaboutHD, as FP32 ONNX weights with inference code. Pruned detector weights are not included.
+The repository includes an optional inference adapter for the two original **CDFF-DETR detectors, approximately 12.3M parameters each**, used for UA-DETRAC and RoundaboutHD. **Detector weights are not distributed.** Supply a compatible local ONNX model, or use the detection-file interface above.
 
 ```bash
 python -m pip install -e ".[detector]"
-gh release download cdff-detr-v1 --repo judezhu408/NAHCTrack --dir weights
-python examples/track_video.py --weights weights/cdff_detr_ua.onnx --dataset ua --source input.mp4 --output runs/tracks.txt
+python examples/track_video.py --weights /path/to/local_model.onnx --dataset ua --source input.mp4 --output runs/tracks.txt
 ```
 
-For RoundaboutHD, use `cdff_detr_roundhd.onnx` and `--dataset roundhd`. The [detector guide](docs/detectors.md) describes downloads, preprocessing and outputs.
+For a compatible RoundaboutHD model, use `--dataset roundhd`. The [detector guide](docs/detectors.md) describes the required model interface, preprocessing and outputs.
+
+## Datasets
+
+The experiments use subsets of two public datasets. Download images and annotations from their providers; this repository does not redistribute raw datasets, videos or ground-truth annotations.
+
+| Dataset and source | Subset used | Processing |
+|:--|:--|:--|
+| [UA-DETRAC](https://sites.google.com/view/daweidu/projects/ua-detrac) | MVI_39851, MVI_40131, MVI_40992 and MVI_63553; 6,630 frames | Evaluate cars, retaining occluded/truncated boxes and frames with no targets. |
+| [RoundaboutHD](https://github.com/siri-rouser/RoundaboutHD) · [data archive](https://doi.org/10.15125/BATH-01574) | Four cameras; original zero-based frames 7200–8999 per camera, renumbered locally; 7,200 frames | Apply parking-region exclusions with valid-GT protection **during evaluation only**; tracking receives the full detections. |
+
+Detector input is directly resized to 640 × 640, and predicted boxes are mapped back to the original resolution. The [evaluation protocol](docs/evaluation.md) gives the exact parking-region rules and metric aggregation.
 
 ## Results
 

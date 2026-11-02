@@ -44,15 +44,25 @@ python -m nahctrack track --detections examples/detections.csv --output runs/tra
 
 ## CDFF-DETR 检测器
 
-提供用于 UA-DETRAC 和 RoundaboutHD 的两套**未剪枝 CDFF-DETR 检测器，每套约 12.3M 参数**，包含 FP32 ONNX 权重与推理代码。不提供剪枝后的检测器权重。
+仓库保留用于两套原始 **CDFF-DETR 检测器（每套约 12.3M 参数）**的可选推理接口，分别对应 UA-DETRAC 和 RoundaboutHD。**不分发检测器权重。** 运行时需自行提供兼容的本地 ONNX 模型，也可直接使用上面的检测结果文件接口。
 
 ```bash
 python -m pip install -e ".[detector]"
-gh release download cdff-detr-v1 --repo judezhu408/NAHCTrack --dir weights
-python examples/track_video.py --weights weights/cdff_detr_ua.onnx --dataset ua --source input.mp4 --output runs/tracks.txt
+python examples/track_video.py --weights /path/to/local_model.onnx --dataset ua --source input.mp4 --output runs/tracks.txt
 ```
 
-RoundaboutHD 使用 `cdff_detr_roundhd.onnx` 和 `--dataset roundhd`。下载方式、预处理与输出格式见[检测器说明](docs/detectors.md)。
+使用兼容的 RoundaboutHD 模型时，指定 `--dataset roundhd`。模型接口、预处理与输出格式见[检测器说明](docs/detectors.md)。
+
+## 数据集
+
+实验使用两个公开数据集的子集。图像和标注请从原始发布方获取，仓库不上传原始数据集、视频或真值标注。
+
+| 数据集与来源 | 使用范围 | 处理方式 |
+|:--|:--|:--|
+| [UA-DETRAC](https://sites.google.com/view/daweidu/projects/ua-detrac) | MVI_39851、MVI_40131、MVI_40992、MVI_63553 四个片段，共 6,630 帧 | 评测 car 类，保留遮挡和截断目标，不丢弃无目标帧。 |
+| [RoundaboutHD](https://github.com/siri-rouser/RoundaboutHD) · [数据下载](https://doi.org/10.15125/BATH-01574) | 四个机位各取原始零基帧号 7200–8999，重新编号，共 7,200 帧 | **仅在评测阶段**进行停车区域过滤，并保护有效真值对应的匹配；在线跟踪仍使用完整检测输入。 |
+
+检测输入统一直接缩放至 640 × 640，预测框再映射回原图分辨率。停车区域的具体规则与指标汇总方法见[评测说明](docs/evaluation.md)。
 
 ## 实验结果
 

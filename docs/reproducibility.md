@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Detector guide](detectors.md) · [API](api.md) · [Evaluation protocol](evaluation.md)
 
-The release includes NAHCTrack, a matched ByteTrack baseline, the two unpruned CDFF-DETR detectors, tests and aggregate experiment results. Source videos, dataset annotations and private detection caches are not included. Obtain dataset inputs from their providers under the applicable terms.
+The release includes NAHCTrack, a matched ByteTrack baseline, a local CDFF-DETR inference adapter, tests and aggregate experiment results. Detector weights, raw dataset images, videos, ground-truth annotations and private detection caches are not included. Obtain data from the [UA-DETRAC project](https://sites.google.com/view/daweidu/projects/ua-detrac) and [RoundaboutHD archive](https://doi.org/10.15125/BATH-01574) under their applicable terms. The [evaluation protocol](evaluation.md) specifies the subsets and preprocessing used in the paper.
 
 ## Installation check
 
@@ -19,7 +19,7 @@ The synthetic sequence checks the interface and lifecycle; it is not a traffic b
 
 ## Detector input
 
-Use the [released CDFF-DETR detectors](detectors.md), or export detections from another detector:
+Use a compatible model with the [local CDFF-DETR adapter](detectors.md), or export detections from another detector:
 
 ```csv
 frame,x1,y1,x2,y2,score,class_id
@@ -30,7 +30,7 @@ Coordinates are in original-image pixels. Keep scores above 0.1 so that ByteTrac
 
 ## Paired experiments
 
-Run NAHCTrack and ByteTrack on identical detection arrays with a fresh instance per video and the actual source frame rate. Use the same sequence range, target classes, ignore regions, matching thresholds and metric aggregation. The [evaluation protocol](evaluation.md) gives the exact manuscript scope; reproducing the reported numbers also requires those dataset frames and annotations. Pruned-detector results are retained for comparison, but their weights are not part of this release.
+Run NAHCTrack and ByteTrack on identical detection arrays with a fresh instance per video and the actual source frame rate. Use the same sequence range, target classes, ignore regions, matching thresholds and metric aggregation. The [evaluation protocol](evaluation.md) gives the exact manuscript scope. Reproducing the reported numbers requires the same detector weights or detections as well as the specified dataset frames and annotations; these inputs are not part of this release.
 
 For component ablation:
 

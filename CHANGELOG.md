@@ -3,7 +3,8 @@
 ## 0.4.0 — 2026-11-02
 
 - Streamlined the repository around tracking, detector inference, tests and the current experiment data.
-- Added the two original CDFF-DETR detector weights and inference support. Pruned detector weights are not distributed.
+- Added optional inference support for compatible local CDFF-DETR ONNX models. Detector weights are not distributed.
+- Linked the public dataset sources and documented the evaluated subsets and preprocessing.
 
 ## 0.3.0 — 2026-11-02
 

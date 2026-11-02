@@ -75,4 +75,4 @@ The [deployment note](deployment.md) separates same-batch replay statistics from
 
 ## Manuscript metadata
 
-The method name is **NAHCTrack — Noise-Adaptive and History-Calibrated Tracking**. Publication metadata is pending. No DOI or journal acceptance is claimed. The GitHub repository URL retains `CHART` to preserve existing links, and the code retains compatible legacy imports.
+The method name is **NAHCTrack — Noise-Adaptive and History-Calibrated Tracking**. Publication metadata is pending. No DOI or journal acceptance is claimed. The GitHub repository is [judezhu408/NAHCTrack](https://github.com/judezhu408/NAHCTrack), and the code retains compatible legacy imports.

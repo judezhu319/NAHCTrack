@@ -25,9 +25,11 @@
 
 ## 快速开始
 
-使用 Python 3.10 或更高版本，在克隆后的仓库目录运行：
+使用 Python 3.10 或更高版本，克隆仓库后安装：
 
 ```bash
+git clone https://github.com/judezhu408/NAHCTrack.git
+cd NAHCTrack
 python -m pip install -e .
 python -m nahctrack demo --output runs/demo
 ```

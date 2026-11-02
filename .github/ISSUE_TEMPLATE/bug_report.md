@@ -19,6 +19,6 @@ Please omit model weights, private videos, credentials, and personal paths.
 
 - Operating system:
 - Python version:
-- CHART version / commit:
+- NAHCTrack version / commit:
 - NumPy, SciPy, lap and OpenCV versions:
 - `frame_rate`, image dimensions and configuration:

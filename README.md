@@ -25,9 +25,11 @@ This repository releases the tracking implementation, a matched ByteTrack baseli
 
 ## Quick start
 
-Use Python 3.10 or later. From the cloned repository:
+Use Python 3.10 or later. Clone the repository and install it:
 
 ```bash
+git clone https://github.com/judezhu408/NAHCTrack.git
+cd NAHCTrack
 python -m pip install -e .
 python -m nahctrack demo --output runs/demo
 ```

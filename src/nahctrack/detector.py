@@ -1,4 +1,4 @@
-"""Inference for the two original CDFF-DETR ONNX checkpoints."""
+"""Inference for CDFF-DETR ONNX models."""
 from pathlib import Path
 
 import cv2

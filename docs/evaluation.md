@@ -4,7 +4,7 @@
 
 ## Datasets
 
-Download the source data from the [UA-DETRAC project page](https://sites.google.com/view/daweidu/projects/ua-detrac) and the [RoundaboutHD repository](https://github.com/siri-rouser/RoundaboutHD) / [data archive](https://doi.org/10.15125/BATH-01574). The experiments use the subsets below, not the complete datasets. Raw images, videos and ground-truth annotations are not redistributed here.
+The experiments use the subsets below, not the complete datasets. The [RoundaboutHD reproduction package](roundabout_reproduction.md) supplies the evaluated frames and annotations from the [official dataset archive](https://doi.org/10.15125/BATH-01574), with its MIT license and attribution retained. Obtain UA-DETRAC data from the [project page](https://sites.google.com/view/daweidu/projects/ua-detrac); those data are not redistributed here.
 
 | Dataset | Evaluated views | Frames | Native resolution | Source rate | Valid boxes | Identities |
 |:--|:--|--:|:--|--:|--:|--:|

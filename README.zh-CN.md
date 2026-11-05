@@ -2,9 +2,11 @@
 
 **面向路侧车辆的噪声自适应与历史校准跟踪。**
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [方法](docs/method.md) · [检测器](docs/detectors.md) · [剪枝](docs/pruning.md) · [实验结果](docs/results.md) · [API](docs/api.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [方法](docs/method.md) · [检测器](docs/detectors.md) · [剪枝](docs/pruning.md) · [RoundaboutHD 复现](docs/roundabout_reproduction.md) · [实验结果](docs/results.md) · [API](docs/api.md)
 
 NAHCTrack 在 ByteTrack 上结合 **CIAN** 与 **HC-IoU**：前者自适应调整卡尔曼过程噪声和观测噪声，后者利用已接受的检测框历史校准关联。跟踪器不需要外观网络或额外训练的跟踪权重。
+
+**复现 RoundaboutHD 对比：**[复现指南](docs/roundabout_reproduction.md)提供原始 12.3M CDFF-DETR 模型、实验所用的 7,200 帧子集、标注与检测缓存，以及复现 ByteTrack 和 NAHCTrack 两行结果的命令。
 
 ## 主要结果
 
@@ -88,7 +90,7 @@ NAHCTrack 在 ByteTrack 上结合 **CIAN** 与 **HC-IoU**：前者自适应调�
 
 ## 数据集
 
-实验使用两个公开数据集的子集。图像和标注请从原始发布方获取，仓库仅展示下方论文示例图，不提供完整数据集、视频或整套真值标注。
+实验使用两个公开数据集的子集。RoundaboutHD 的实验子集通过 [Release 附件](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1)提供，包含原始 JPEG 帧、标注、帧号映射和检测缓存，并保留源数据集的 MIT 许可与作者归属。UA-DETRAC 数据请从原始发布方获取，本仓库不重新分发。
 
 <img src="assets/datasets.png" alt="上排 UA-DETRAC 四个片段，下排 RoundaboutHD 四个机位，黄框标出真值车辆" width="100%">
 
@@ -159,21 +161,16 @@ python -m nahctrack track --detections examples/detections.csv --output runs/tra
 
 ## CDFF-DETR 检测器
 
-两套原始 **CDFF-DETR 检测器（每套 12,310,280 参数）**以 FP32 ONNX 格式提供，见 [Releases](https://github.com/judezhu408/NAHCTrack/releases/tag/cdff-detr-v1)。每个文件均包含训练权重和推理计算图。
+提供 **RoundaboutHD 原始 CDFF-DETR 检测器（12,310,280 参数）**的 [FP32 ONNX 模型](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_roundhd.onnx)，包含训练权重与推理计算图，输入为 640 × 640、batch size 为 1。UA-DETRAC 检测权重和剪枝权重不提供。
 
-| 数据集 | 原始模型 | 输入 |
-|:--|:--|:--|
-| UA-DETRAC | [cdff_detr_ua.onnx](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_ua.onnx) | 640 × 640，batch 1 |
-| RoundaboutHD | [cdff_detr_roundhd.onnx](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_roundhd.onnx) | 640 × 640，batch 1 |
-
-将所需文件下载至 `weights/`，即可运行：
+将模型下载至 `weights/`，即可运行：
 
 ```bash
 python -m pip install -e ".[detector]"
-python examples/track_video.py --weights weights/cdff_detr_ua.onnx --dataset ua --source input.mp4 --frame-rate 30 --output runs/tracks.txt
+python examples/track_video.py --weights weights/cdff_detr_roundhd.onnx --dataset roundhd --source input.mp4 --frame-rate 15 --output runs/tracks.txt
 ```
 
-RoundaboutHD 使用 `weights/cdff_detr_roundhd.onnx`、`--dataset roundhd` 和 `--frame-rate 15`。UA 论文复现实验中的跟踪参数为 30，其源视频帧率为 25 FPS。预处理、类别与下载方法见[检测器说明](docs/detectors.md)。其他检测器也可以通过检测数组或 CSV 文件接入同一跟踪接口。
+按 [RoundaboutHD 复现指南](docs/roundabout_reproduction.md)下载实验子集，即可使用论文评测协议运行两种跟踪器。预处理、类别与运行后端见[检测器说明](docs/detectors.md)。其他检测器也可以通过检测数组或 CSV 文件接入同一跟踪接口。
 
 ## LAMP + DepGraph 剪枝
 

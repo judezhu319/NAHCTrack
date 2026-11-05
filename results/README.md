@@ -9,7 +9,7 @@
 | [new_2026_trackers.csv](new_2026_trackers.csv) | 12 | TrackSSM, SU-T and SRITrack original-precision accuracy and timing means |
 | [parking_protocol.json](parking_protocol.json) | — | RoundaboutHD parking polygons and per-frame evaluation rule |
 
-`ua` and `roundhd` identify UA-DETRAC and RoundaboutHD; `cdff` and `prune` identify original and pruned CDFF-DETR. Both settings remain in the experiment tables. The two original models are available through the [detector guide](../docs/detectors.md); pruned weights are not distributed.
+`ua` and `roundhd` identify UA-DETRAC and RoundaboutHD; `cdff` and `prune` identify original and pruned CDFF-DETR. Both settings remain in the experiment tables. The original RoundaboutHD model is available through the [detector guide](../docs/detectors.md), with a [reproduction package](../docs/roundabout_reproduction.md) for the ByteTrack and NAHCTrack rows. UA-DETRAC and pruned weights are not distributed.
 
 Percentage metrics are equally averaged over four views. HOTA/AssA first average 19 localization thresholds within each view; IDSW, FP and FN are summed. `HOTA(0)` is a diagnostic, not the headline HOTA. The [evaluation protocol](../docs/evaluation.md) defines classes, frames, ignore regions and hardware.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — 2026-11-06
+
+- Limited the detector release to the original RoundaboutHD 12.3M CDFF-DETR FP32 ONNX model; removed the UA-DETRAC weight download.
+- Added the evaluated RoundaboutHD subset as Release assets: 7,200 original JPEG frames, tracking annotations, frame mappings and detection caches.
+- Added paired ByteTrack/NAHCTrack reproduction with the paper’s parking-region evaluation protocol, plus cached-detection and fresh-ONNX modes.
+- Documented dataset attribution and MIT terms separately from the AGPL-3.0 software license.
+
 ## 0.4.1 — 2026-11-02
 
 - Released the two original 12.3M CDFF-DETR models as FP32 ONNX assets, with download and inference instructions.

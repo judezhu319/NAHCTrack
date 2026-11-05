@@ -2,9 +2,11 @@
 
 **Noise-Adaptive and History-Calibrated Tracking for roadside vehicles.**
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Method](docs/method.md) · [Detectors](docs/detectors.md) · [Pruning](docs/pruning.md) · [Results](docs/results.md) · [API](docs/api.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Method](docs/method.md) · [Detectors](docs/detectors.md) · [Pruning](docs/pruning.md) · [RoundaboutHD reproduction](docs/roundabout_reproduction.md) · [Results](docs/results.md) · [API](docs/api.md)
 
 NAHCTrack extends ByteTrack with **CIAN**, which adapts Kalman process and observation noise, and **HC-IoU**, which calibrates association using accepted box histories. The tracker needs no appearance network or learned tracker weights.
+
+**Reproduce the RoundaboutHD comparison:** the [reproduction guide](docs/roundabout_reproduction.md) provides the original 12.3M CDFF-DETR model, the exact 7,200-frame subset, annotations and detection caches, with commands for the ByteTrack and NAHCTrack rows.
 
 ## Key results
 
@@ -88,7 +90,7 @@ The [results guide](docs/results.md) also covers component ablation and paramete
 
 ## Datasets
 
-The experiments use subsets of two public datasets. Download images and annotations from their providers; this repository includes the illustrative paper figures below, but not complete datasets, videos or ground-truth annotation sets.
+The experiments use subsets of two public datasets. The evaluated RoundaboutHD subset is available as [Release assets](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1), with original JPEG frames, annotations, frame mappings and detection caches. It retains the source dataset’s MIT terms and attribution. Obtain UA-DETRAC from its provider; UA-DETRAC data are not redistributed here.
 
 <img src="assets/datasets.png" alt="Four UA-DETRAC sequences above four RoundaboutHD cameras, with ground-truth boxes and small-object insets" width="100%">
 
@@ -159,21 +161,16 @@ python -m nahctrack track --detections examples/detections.csv --output runs/tra
 
 ## CDFF-DETR detectors
 
-The two original **CDFF-DETR detectors, 12,310,280 parameters each**, are available as FP32 ONNX models in [Releases](https://github.com/judezhu408/NAHCTrack/releases/tag/cdff-detr-v1). Each file includes the trained weights and inference graph.
+The original **RoundaboutHD CDFF-DETR detector, 12,310,280 parameters**, is available as an [FP32 ONNX model](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_roundhd.onnx). It includes the trained weights and inference graph, with 640 × 640 input and batch size one. UA-DETRAC and pruned detector weights are not distributed.
 
-| Dataset | Original model | Input |
-|:--|:--|:--|
-| UA-DETRAC | [cdff_detr_ua.onnx](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_ua.onnx) | 640 × 640, batch 1 |
-| RoundaboutHD | [cdff_detr_roundhd.onnx](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_roundhd.onnx) | 640 × 640, batch 1 |
-
-Download the required file to `weights/`, then run:
+Download the model to `weights/`, then run:
 
 ```bash
 python -m pip install -e ".[detector]"
-python examples/track_video.py --weights weights/cdff_detr_ua.onnx --dataset ua --source input.mp4 --frame-rate 30 --output runs/tracks.txt
+python examples/track_video.py --weights weights/cdff_detr_roundhd.onnx --dataset roundhd --source input.mp4 --frame-rate 15 --output runs/tracks.txt
 ```
 
-For RoundaboutHD, use `weights/cdff_detr_roundhd.onnx`, `--dataset roundhd` and `--frame-rate 15`. The UA reproduction setting is 30; its source videos are 25 FPS. See the [detector guide](docs/detectors.md) for preprocessing, classes and download instructions. Other detectors can supply detection arrays or CSV files through the same tracker interface.
+Use the [RoundaboutHD reproduction guide](docs/roundabout_reproduction.md) to download the evaluated subset and run both trackers with the paper's evaluation protocol. See the [detector guide](docs/detectors.md) for preprocessing, classes and runtime providers. Other detectors can supply detection arrays or CSV files through the same tracker interface.
 
 ## LAMP + DepGraph pruning
 

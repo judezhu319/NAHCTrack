@@ -4,7 +4,7 @@
 
 ## Main comparison
 
-The [88-row CSV](../results/tracker_comparison.csv) reports 22 tracker configurations under two datasets and two detectors. The table below compares the included ByteTrack baseline with NAHCTrack; values are ByteTrack → NAHCTrack.
+The [104-row CSV](../results/tracker_comparison.csv) reports 26 tracker configurations under two datasets and two detectors, including COTracker and CHTracker with and without ReID. The table below compares the included ByteTrack baseline with NAHCTrack; values are ByteTrack → NAHCTrack.
 
 | Dataset | Detector | HOTA ↑ | AssA ↑ | MOTA ↑ | IDF1 ↑ | IDSW ↓ |
 |:--|:--|--:|--:|--:|--:|--:|
@@ -13,11 +13,11 @@ The [88-row CSV](../results/tracker_comparison.csv) reports 22 tracker configura
 | RoundaboutHD | CDFF-DETR | 67.60 → **76.60** | 65.79 → **75.82** | 72.38 → **79.91** | 77.01 → **82.89** | 102 → **67** |
 | RoundaboutHD | Pruned | 67.66 → **76.46** | 66.11 → **75.69** | 72.19 → **79.83** | 76.85 → **82.41** | 95 → **69** |
 
-<img src="../assets/comparison.png" alt="Twenty-two tracker configurations across four IDSW–HOTA–IDF1 panels" width="100%">
+<img src="../assets/comparison.png" alt="Twenty-six tracker configurations across four IDSW–HOTA–IDF1 panels" width="100%">
 
 The axes show IDSW, HOTA and IDF1; projections retain the actual metric positions. Hollow/filled markers distinguish configurations without/with ReID. The red star denotes NAHCTrack. Shading marks the region with no fewer switches and no higher HOTA or IDF1 than NAHCTrack.
 
-Across the four settings, NAHCTrack reduces IDSW from 204 to 138 (32.4%) and improves HOTA by 5.82–9.00 percentage points. It leads HOTA, AssA and IDF1 on pruned UA-DETRAC and both RoundaboutHD settings. On RoundaboutHD, MotionTrack has fewer switches (55/56 versus 67/69), while SparseTrack and TrackSSM have higher MOTA.
+Across the four settings, NAHCTrack reduces IDSW from 204 to 138 (32.4%) and improves HOTA by 5.82–9.00 percentage points. It leads HOTA, AssA and IDF1 on pruned UA-DETRAC and both RoundaboutHD settings. On RoundaboutHD, MotionTrack has fewer switches (55/56 versus 67/69); SparseTrack, TrackSSM and both CHTracker configurations have higher MOTA.
 
 NAHCTrack's tracking times are 13.14/13.22 ms on UA-DETRAC and 36.26/36.13 ms on RoundaboutHD (original/pruned). These exclude detection, decoding and display. Both original- and pruned-detector experiments remain part of the reported comparison. The original RoundaboutHD model is available through the [detector guide](detectors.md), with a [reproduction package](roundabout_reproduction.md) for the ByteTrack and NAHCTrack rows. UA-DETRAC and pruned weights are not distributed.
 

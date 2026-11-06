@@ -2,7 +2,7 @@
 
 [README](../README.md) · [API](api.md) · [Experiments](results.md)
 
-NAHCTrack means **Noise-Adaptive and History-Calibrated Tracking**. CIAN adapts Kalman covariance; HC-IoU checks candidate detections against accepted box histories. The state, lifecycle and posterior-box output remain shared with the included ByteTrack baseline. The shared parameters below are used by the accompanying Sensors manuscript.
+NAHCTrack means **Noise-Adaptive and History-Calibrated Tracking**. CIAN adapts Kalman covariance; HC-IoU checks candidate detections against accepted box histories. The state, lifecycle and posterior-box output remain shared with the included ByteTrack baseline. The shared parameters below are used by the accompanying NAHCTrack manuscript.
 
 ## CIAN: separate motion consistency and detection confidence
 

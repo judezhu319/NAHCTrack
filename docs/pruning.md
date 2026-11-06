@@ -34,4 +34,4 @@ To adapt the function to another model, supply a PyTorch `nn.Module`, representa
 
 LAMP 用于给通道组排序，DepGraph 负责同步删除有依赖关系的参数。示例在一个小型残差网络上运行，展示通道数减少后，残差相加、归一化层和后续层仍保持维度一致。使用的是 Torch-Pruning 对 LAMP 的结构化扩展；原始 LAMP 论文研究的是非结构化权重剪枝。
 
-本仓库提供通用方法、可运行示例和原论文链接，不提供 CDFF-DETR 的剪枝权重、具体剪枝层或专用配置。示例中的比例只用于演示，不对应论文实验。已发布的两套原始 ONNX 模型用于检测推理；它们不能直接作为这个 PyTorch 剪枝示例的输入。
+本仓库提供通用方法、可运行示例和原论文链接，不提供 CDFF-DETR 的剪枝权重、具体剪枝层或专用配置。示例中的比例只用于演示，不对应论文实验。已发布的 RoundaboutHD 原始 ONNX 模型用于检测推理，不能直接作为这个 PyTorch 剪枝示例的输入。

@@ -1,18 +1,18 @@
 # Paper figures
 
-These figures retain the typography, colors, measured results and scene evidence of the accompanying NAHCTrack manuscript. The comparison is arranged as two rows for the README; qualitative figures retain only the ByteTrack and NAHCTrack rows. Both language editions share the same English-labelled figures.
+These assets follow the November 2026 NAHCTrack manuscript. The overview and dataset figures retain the supplied paper's artwork and labels. The comparison is arranged as two rows for the README using the same measurements, symbols and projection geometry. Qualitative figures retain the actual ByteTrack and NAHCTrack rows.
 
 | File | Content |
 |:--|:--|
-| `overview.png` | NAHCTrack pipeline: confidence threshold 0.65, history capacity 16, no small-target damping. |
-| `comparison.png` | All 88 comparison points in four IDSW–HOTA–IDF1 panels, with projections at their actual metric positions. |
-| `datasets.png` | Four UA-DETRAC sequences and four RoundaboutHD camera views, with ground-truth boxes and small-object insets. |
-| `qualitative-identity.png` | Identity through occlusion: MVI_40992 with original CDFF-DETR and cam03 with pruned CDFF-DETR. |
-| `qualitative-continuity.png` | Track continuity: MVI_40131 with original CDFF-DETR and cam01 with pruned CDFF-DETR. |
-| `qualitative-missmaps.png` | Spatial miss rates: MVI_63553 and cam02, both with original CDFF-DETR; the right scene is enlarged. |
+| `overview.png` | Three-stage pipeline: detector compression and fine-tuning, NAHCTrack association, and edge deployment. |
+| `comparison.png` | 104 measured points: 26 configurations in four IDSW–HOTA–IDF1 panels. Hollow markers omit ReID; filled markers use it. |
+| `datasets.png` | Four UA-DETRAC sequences and four RoundaboutHD views, with ground-truth boxes and small-object insets. |
+| `qualitative-identity.png` | Four moments in MVI_40992 and four moments in cam03. |
+| `qualitative-continuity.png` | Eight selected vehicle intervals, one per main evaluation sequence. |
+| `qualitative-missmaps.png` | Eight sequence windows; MVI_63521 is an additional qualitative case outside the main UA-DETRAC subset. |
 
-Each qualitative figure contains two rows and six 16:9 panels. The first row is ByteTrack and the second is NAHCTrack. No new predictions or synthetic scene content were introduced for these layouts.
+Each qualitative figure has eight columns and two rows of equally sized panels: ByteTrack above NAHCTrack. The left four columns use original CDFF-DETR on UA-DETRAC; the right four use pruned CDFF-DETR on RoundaboutHD. Scene pixels, IDs, boxes, trajectories, heatmaps and counters are retained from the paper. Click the README figures for full-resolution views.
 
-Road-scene images are illustrative excerpts from [UA-DETRAC](https://sites.google.com/view/daweidu/projects/ua-detrac) and [RoundaboutHD](https://researchdata.bath.ac.uk/1574/). Obtain the full datasets and their terms from the original providers. Model weights, raw videos and full annotation sets are not included.
+Road-scene excerpts come from [UA-DETRAC](https://sites.google.com/view/daweidu/projects/ua-detrac) and [RoundaboutHD](https://researchdata.bath.ac.uk/1574/); dataset rights remain with their providers. The exact evaluated RoundaboutHD subset and original RoundaboutHD detector are provided separately through [GitHub Releases](https://github.com/judezhu408/NAHCTrack/releases). The [reproduction guide](../docs/roundabout_reproduction.md) explains the files and terms. UA-DETRAC data and pruned detector weights are not distributed.
 
 See the [method](../docs/method.md), [results](../docs/results.md), [evaluation protocol](../docs/evaluation.md), and [numeric comparison CSV](../results/tracker_comparison.csv).

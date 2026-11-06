@@ -2,7 +2,7 @@
 
 | File | Rows | Content |
 |:--|--:|:--|
-| [tracker_comparison.csv](tracker_comparison.csv) | 88 | 22 configurations × four settings; manuscript-rounded accuracy and tracking time |
+| [tracker_comparison.csv](tracker_comparison.csv) | 104 | 26 configurations × four settings; manuscript-rounded accuracy and tracking time |
 | [ablation.csv](ablation.csv) | 32 | Eight A/B/C combinations; original-precision accuracy and factorial timing |
 | [sensitivity.csv](sensitivity.csv) | 98 | Eight fixed-center parameter sweeps; accuracy only |
 | [nahctrack_stages.csv](nahctrack_stages.csv) | 4 | Direct detection/tracking/total stage means for NAHCTrack |
@@ -15,4 +15,4 @@ Percentage metrics are equally averaged over four views. HOTA/AssA first average
 
 `value_status=manuscript_reported_rounded` identifies the main table's display values. Other exports retain saved aggregate precision. The main table's tracker time excludes detection, decoding and display. StrongSORT++ includes amortized offline AFLink/GSI cost and is labeled separately. Adjacent timers in `nahctrack_stages.csv` measure detection + tracking = total, excluding image I/O and rendering.
 
-The ablation's `timing_batch` distinguishes CIAN-enabled no-damping measurements from the other factorial measurements. For RoundaboutHD/CDFF, ByteTrack is 4.36 ms in this batch and 5.14 ms in the main comparison; these values come from different runs. Original-precision values do not imply that all retained decimal digits are experimentally significant.
+The ablation's `timing_batch` distinguishes CIAN-enabled no-damping measurements from the other factorial measurements. The current manuscript uses 4.36 ms for ByteTrack with original CDFF-DETR on RoundaboutHD, consistent with the retained factorial measurement. Original-precision values do not imply that all retained decimal digits are experimentally significant.

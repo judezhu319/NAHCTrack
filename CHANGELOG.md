@@ -2,6 +2,7 @@
 
 ## 0.5.0 — 2026-11-06
 
+- Updated both README editions with the latest manuscript overview, a two-row 26-configuration results figure, synchronized tables and eight-column ByteTrack/NAHCTrack visualizations.
 - Limited the detector release to the original RoundaboutHD 12.3M CDFF-DETR FP32 ONNX model; removed the UA-DETRAC weight download.
 - Added the evaluated RoundaboutHD subset as Release assets: 7,200 original JPEG frames, tracking annotations, frame mappings and detection caches.
 - Added paired ByteTrack/NAHCTrack reproduction with the paper’s parking-region evaluation protocol, plus cached-detection and fresh-ONNX modes.

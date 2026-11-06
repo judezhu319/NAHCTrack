@@ -13,6 +13,8 @@ UA-DETRAC,CDFF-DETR,SFSORT,False,79.58,79.03,89.42,92.38,16,0.90,online_tracking
 UA-DETRAC,CDFF-DETR (pruned),SFSORT,False,80.91,79.63,91.33,92.18,20,0.76,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,BoostTrack,False,74.16,75.24,80.64,88.67,29,2.39,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR (pruned),BoostTrack,False,78.37,78.30,87.95,92.51,13,2.55,online_tracking_only,strict_car,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,COTracker,False,73.05,73.67,86.64,92.11,2,0.90,online_tracking_only,strict_car,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),COTracker,False,74.42,75.12,87.77,93.02,5,0.86,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,SparseTrack,False,79.72,79.59,89.82,93.19,4,1.53,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR (pruned),SparseTrack,False,82.16,82.25,91.80,94.94,3,1.47,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,FastTracker,False,75.20,75.53,85.12,91.36,3,1.52,online_tracking_only,strict_car,manuscript_reported_rounded
@@ -21,6 +23,8 @@ UA-DETRAC,CDFF-DETR,SU-T,False,79.12,79.64,87.25,93.31,4,5.68,online_tracking_on
 UA-DETRAC,CDFF-DETR (pruned),SU-T,False,80.60,80.50,89.17,93.30,2,5.44,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,TrackSSM,False,79.44,79.45,88.44,92.90,41,6.82,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR (pruned),TrackSSM,False,81.49,81.43,90.27,94.04,49,6.67,online_tracking_only,strict_car,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,CHTracker,False,80.65,80.46,90.44,93.56,15,2.39,online_tracking_only,strict_car,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),CHTracker,False,81.50,80.86,91.23,93.28,15,2.13,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,Deep SORT,True,74.64,73.58,86.15,89.22,34,92.05,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR (pruned),Deep SORT,True,75.31,74.13,86.82,89.17,27,92.22,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,BoT-SORT,True,78.99,78.94,88.69,93.05,3,97.20,online_tracking_only,strict_car,manuscript_reported_rounded
@@ -37,15 +41,19 @@ UA-DETRAC,CDFF-DETR,Hybrid-SORT + ReID,True,77.97,77.30,87.47,90.91,24,101.41,on
 UA-DETRAC,CDFF-DETR (pruned),Hybrid-SORT + ReID,True,80.11,79.00,89.92,92.03,15,92.30,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,BoostTrack + ReID,True,73.57,74.05,80.51,87.50,59,97.53,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR (pruned),BoostTrack + ReID,True,77.83,77.36,87.69,91.71,31,87.46,online_tracking_only,strict_car,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,COTracker + ReID,True,71.71,73.08,83.10,91.87,2,94.98,online_tracking_only,strict_car,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),COTracker + ReID,True,73.61,74.79,85.57,93.02,4,76.14,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,TrackTrack,True,77.58,77.87,85.60,91.92,1,97.36,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR (pruned),TrackTrack,True,80.09,80.09,88.42,92.91,3,90.02,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,SRITrack,True,75.84,71.97,89.42,85.30,32,91.80,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR (pruned),SRITrack,True,77.88,73.85,91.45,86.60,29,88.47,online_tracking_only,strict_car,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR,CHTracker + ReID,True,80.13,79.60,90.22,92.74,16,79.34,online_tracking_only,strict_car,manuscript_reported_rounded
+UA-DETRAC,CDFF-DETR (pruned),CHTracker + ReID,True,81.57,80.80,91.48,93.31,20,72.85,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR,NAHCTrack,False,80.96,80.98,90.70,94.08,2,13.14,online_tracking_only,strict_car,manuscript_reported_rounded
 UA-DETRAC,CDFF-DETR (pruned),NAHCTrack,False,82.83,83.38,91.45,95.78,0,13.22,online_tracking_only,strict_car,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,SORT,False,63.81,57.05,76.71,65.63,215,2.86,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),SORT,False,63.77,56.32,78.36,65.18,215,2.40,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
-RoundaboutHD,CDFF-DETR,ByteTrack,False,67.60,65.79,72.38,77.01,102,5.14,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,ByteTrack,False,67.60,65.79,72.38,77.01,102,4.36,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),ByteTrack,False,67.66,66.11,72.19,76.85,95,4.15,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,OC-SORT,False,73.20,70.39,78.06,76.09,114,4.58,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),OC-SORT,False,73.67,70.52,79.64,76.78,111,4.09,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
@@ -57,6 +65,8 @@ RoundaboutHD,CDFF-DETR,SFSORT,False,70.34,65.05,77.83,72.98,155,1.28,online_trac
 RoundaboutHD,CDFF-DETR (pruned),SFSORT,False,70.44,65.73,77.04,72.74,149,0.50,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,BoostTrack,False,61.74,62.76,44.14,63.36,209,5.23,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),BoostTrack,False,62.89,64.28,46.49,64.84,188,5.32,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,COTracker,False,66.54,64.93,75.43,78.53,123,1.57,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),COTracker,False,67.12,65.70,76.27,79.77,138,1.52,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,SparseTrack,False,74.87,68.97,84.30,75.87,120,3.12,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),SparseTrack,False,75.75,70.66,84.44,77.32,112,2.28,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,FastTracker,False,69.01,67.21,74.98,78.34,79,2.69,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
@@ -65,6 +75,8 @@ RoundaboutHD,CDFF-DETR,SU-T,False,69.50,68.60,68.30,75.43,88,14.03,online_tracki
 RoundaboutHD,CDFF-DETR (pruned),SU-T,False,70.07,69.08,69.62,76.08,94,12.71,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,TrackSSM,False,76.40,73.33,83.26,79.50,160,8.12,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),TrackSSM,False,75.67,73.10,81.61,78.74,174,7.40,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,CHTracker,False,71.41,65.67,81.23,72.61,170,4.65,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),CHTracker,False,72.33,67.06,81.74,74.00,153,4.72,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,Deep SORT,True,66.53,63.29,73.45,71.48,180,223.49,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),Deep SORT,True,66.52,62.52,75.28,71.12,183,235.31,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,BoT-SORT,True,72.83,72.51,71.25,77.46,88,268.72,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
@@ -81,9 +93,13 @@ RoundaboutHD,CDFF-DETR,Hybrid-SORT + ReID,True,70.01,71.79,63.33,76.94,155,240.4
 RoundaboutHD,CDFF-DETR (pruned),Hybrid-SORT + ReID,True,69.89,71.12,63.91,75.86,169,240.19,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,BoostTrack + ReID,True,61.74,63.23,43.23,63.54,248,231.86,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),BoostTrack + ReID,True,62.77,64.16,45.96,64.73,222,227.20,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,COTracker + ReID,True,64.49,63.55,69.79,77.41,85,209.45,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),COTracker + ReID,True,64.89,64.63,69.30,78.12,85,212.63,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,TrackTrack,True,71.45,66.46,79.00,75.72,114,226.89,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),TrackTrack,True,71.79,66.89,79.47,75.96,102,227.12,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,SRITrack,True,70.09,66.09,75.64,75.86,129,244.79,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),SRITrack,True,69.19,64.89,75.21,74.71,129,252.76,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR,CHTracker + ReID,True,71.37,65.62,81.20,72.60,173,217.41,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
+RoundaboutHD,CDFF-DETR (pruned),CHTracker + ReID,True,72.25,66.92,81.74,73.86,155,211.17,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR,NAHCTrack,False,76.60,75.82,79.91,82.89,67,36.26,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded
 RoundaboutHD,CDFF-DETR (pruned),NAHCTrack,False,76.46,75.69,79.83,82.41,69,36.13,online_tracking_only,valid_gt_priority_parking_ignore_v1,manuscript_reported_rounded

@@ -1,18 +1,19 @@
 # Experiment data
 
+These exports accompany the November 17, 2026 manuscript.
+
 | File | Rows | Content |
 |:--|--:|:--|
-| [tracker_comparison.csv](tracker_comparison.csv) | 104 | 26 configurations × four settings; manuscript-rounded accuracy and tracking time |
-| [ablation.csv](ablation.csv) | 32 | Eight A/B/C combinations; original-precision accuracy and factorial timing |
-| [sensitivity.csv](sensitivity.csv) | 98 | Eight fixed-center parameter sweeps; accuracy only |
-| [nahctrack_stages.csv](nahctrack_stages.csv) | 4 | Direct detection/tracking/total stage means for NAHCTrack |
-| [new_2026_trackers.csv](new_2026_trackers.csv) | 12 | TrackSSM, SU-T and SRITrack original-precision accuracy and timing means |
-| [parking_protocol.json](parking_protocol.json) | — | RoundaboutHD parking polygons and per-frame evaluation rule |
+| [tracker_comparison.csv](tracker_comparison.csv) | 92 | 23 configurations × four settings, with manuscript-rounded accuracy and measured tracker time |
+| [ablation.csv](ablation.csv) | 32 | Eight A/B/C combinations × four settings |
+| [qr_ablation.csv](qr_ablation.csv) | 16 | Neutral, Q-only, R-only and Q+R with B/C enabled |
+| [sensitivity.csv](sensitivity.csv) | 98 | Eight parameter sweeps on the two pruned-detector settings |
+| [observation_control.csv](observation_control.csv) | 8 | Adaptive observation noise versus the high-confidence fixed-noise control |
+| [mot20_comparison.csv](mot20_comparison.csv) | 6 | Five local MOT20 comparisons and the FACT literature reference, with missing values left blank |
+| [parking_protocol.json](parking_protocol.json) | — | RoundaboutHD parking polygons and evaluation-only rules |
 
-`ua` and `roundhd` identify UA-DETRAC and RoundaboutHD; `cdff` and `prune` identify original and pruned CDFF-DETR. Both settings remain in the experiment tables. The original RoundaboutHD model is available through the [detector guide](../docs/detectors.md), with a [reproduction package](../docs/roundabout_reproduction.md) for the ByteTrack and NAHCTrack rows. UA-DETRAC and pruned weights are not distributed.
+`ua` and `roundhd` identify the two vehicle datasets, and `cdff` and `prune` identify the original and pruned detectors. Vehicle accuracy uses 3,204 UA-DETRAC frames and 3,600 RoundaboutHD frames. Each scene starts with empty tracker state. HOTA and AssA average 19 localization thresholds within each scene, then four scenes equally. MOTA and IDF1 use equal scene means. IDSW, FP and FN are summed. `HOTA(0)` is retained as a diagnostic. Local MOT20 runs use combined-sequence TrackEval aggregation. The FACT row is quoted from its paper and identified by `result_source=literature_reported`; its unavailable AssA and time are blank, and it is not part of the shared local experiment.
 
-Percentage metrics are equally averaged over four views. HOTA/AssA first average 19 localization thresholds within each view; IDSW, FP and FN are summed. `HOTA(0)` is a diagnostic, not the headline HOTA. The [evaluation protocol](../docs/evaluation.md) defines classes, frames, ignore regions and hardware.
+`value_status=manuscript_reported_rounded` marks the main table display values. Component, Q/R, control and sensitivity exports retain the saved aggregate precision. Extra decimal places describe the stored output precision. Main-table and component times retain completed same-configuration measurements from their original measurement segments. SUSHI includes amortized offline sequence processing. See the [evaluation protocol](../docs/evaluation.md) for the measurement boundary.
 
-`value_status=manuscript_reported_rounded` identifies the main table's display values. Other exports retain saved aggregate precision. The main table's tracker time excludes detection, decoding and display. StrongSORT++ includes amortized offline AFLink/GSI cost and is labeled separately. Adjacent timers in `nahctrack_stages.csv` measure detection + tracking = total, excluding image I/O and rendering.
-
-The ablation's `timing_batch` distinguishes CIAN-enabled no-damping measurements from the other factorial measurements. The current manuscript uses 4.36 ms for ByteTrack with original CDFF-DETR on RoundaboutHD, consistent with the retained factorial measurement. Original-precision values do not imply that all retained decimal digits are experimentally significant.
+The [RoundaboutHD guide](../docs/roundabout_reproduction.md) reproduces the original-detector ByteTrack and NAHCTrack accuracy rows using the existing release bundle and its selected second half. Detector weights and data assets are provided through the linked Releases.

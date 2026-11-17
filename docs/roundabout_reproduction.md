@@ -2,12 +2,12 @@
 
 [README](../README.md) · [Detector](detectors.md) · [Evaluation protocol](evaluation.md)
 
-This package reproduces the **ByteTrack and NAHCTrack rows with original CDFF-DETR** on the paper's RoundaboutHD tracking subset. It supplies the same 7,200-frame selection, annotations and detector inputs. The original detector has 12,310,280 parameters. No tracker training is needed.
+This package reproduces the **ByteTrack and NAHCTrack rows with original CDFF-DETR** on the paper's RoundaboutHD tracking subset. The release bundle supplies 1,800 frames per camera. The current script selects its second half, giving 900 frames per camera and 3,600 evaluation frames in total, with a fresh tracker instance at the half's first frame. The original detector has 12,310,280 parameters. No tracker training is needed.
 
 | Tracker | HOTA ↑ | AssA ↑ | MOTA ↑ | IDF1 ↑ | IDSW ↓ |
 |:--|--:|--:|--:|--:|--:|
-| ByteTrack | 67.60 | 65.79 | 72.38 | 77.01 | 102 |
-| NAHCTrack | 76.60 | 75.82 | 79.91 | 82.89 | 67 |
+| ByteTrack | 68.80 | 67.37 | 74.00 | 79.32 | 58 |
+| NAHCTrack | 77.79 | 77.00 | 81.53 | 84.63 | 38 |
 
 These are the paper's rounded reference values. The target is accuracy under the shared evaluation protocol; runtime depends on the hardware and execution provider. The package does not reproduce the other baseline implementations or detector settings in the full comparison table.
 
@@ -44,7 +44,7 @@ For cached-detection reproduction only, `python -m pip install -e .` is sufficie
 python examples/reproduce_roundhd.py --data data/roundabout_tracking_subset --output runs/roundhd_cached
 ```
 
-The default mode runs both trackers from the same original-CDFF-DETR detection caches on all four cameras. Each tracker starts afresh per camera. This isolates tracking and evaluation from numerical differences in detector runtimes.
+The default mode runs both trackers from the same original-CDFF-DETR detection caches on bundle frames 901–1800 of all four cameras. Each tracker starts afresh at bundle frame 901. GT and output frames are rebased to 1–900, with no earlier-half warm-up. This isolates tracking and evaluation from numerical differences in detector runtimes.
 
 The output directory contains:
 
@@ -52,7 +52,7 @@ The output directory contains:
 - `sequence_metrics.csv`: per-camera metrics.
 - `camXX/ByteTrack.txt` and `camXX/NAHCTrack.txt`: unfiltered trajectories, with `*.evaluation.json` recording the evaluation filtering.
 
-Use `matches_paper_rounding` to check whether the complete four-camera run agrees with the displayed paper values. A short run with `--sequences cam01 --limit 20` checks execution only and does not produce a full-table comparison. The released bundle was checked over all 7,200 frames: both trackers matched all five reference metrics before rounding.
+The complete 3,600-frame cached run has been verified for both trackers. All five aggregate metrics match the unrounded reference values exactly. Use `matches_paper_rounding` to check a local run against the displayed paper values. A short run with `--sequences cam01 --limit 20` checks execution on a prefix. The output summary records the selected bundle range, original-video range and per-camera frame counts.
 
 ## 3. Run the detector on the images
 
@@ -64,11 +64,11 @@ python examples/reproduce_roundhd.py --data data/roundabout_tracking_subset --mo
 
 This mode performs fresh FP32 inference on the original frames, then runs both trackers and the same evaluation. It also saves each camera’s fresh `detections.npz` for inspection. For GPU execution, install the corresponding ONNX Runtime package and select `CUDAExecutionProvider` or `DmlExecutionProvider`; see the [detector guide](detectors.md). Small floating-point differences can change detections near a threshold and affect subsequent associations. Compare this run with the cached reference rather than assuming that every backend produces identical detections.
 
-Release validation also ran fresh inference on the first 20 cam01 frames with DirectML: detection counts, classes, box coordinates and scores matched the supplied cache exactly. This short inference check is separate from the complete cached-detection evaluation above.
+An earlier release check compared fresh DirectML inference with the cache on the first 20 bundle frames. The current accuracy reproduction selects the later half. Use `--sequences cam01 --limit 20` with ONNX mode to check inference at the current starting frame.
 
 ## Subset and evaluation
 
-The package uses cam01–cam04, each with **1,800 frames at 3840 × 2160 and 15 FPS**. Source video frames are zero-based **7200–8999** and map to local tracking frames **1–1800**. The `frames.csv` files record this mapping. It is the evaluated tracking subset, not the full RoundaboutHD dataset or a detector training set.
+The package retains cam01–cam04, each with **1,800 frames at 3840 × 2160 and 15 FPS**. Its zero-based source-video frames **7200–8999** map to bundle frames **1–1800**. The current paper evaluates source frames **8100–8999**, corresponding to bundle frames **901–1800**. Version 0.6.0 selects these 900 frames and rebases them to output frames **1–900**. The `frames.csv` files retain the original mapping. The archive's `expected_metrics.json` records the earlier 1,800-frame evaluation. Current half-sequence reference values come from this repository's [ablation CSV](../results/ablation.csv), which the reproduction script reads automatically.
 
 ```text
 roundabout_tracking_subset/

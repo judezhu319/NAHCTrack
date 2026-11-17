@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Detector guide](detectors.md) · [API](api.md) · [Evaluation protocol](evaluation.md)
 
-The release includes NAHCTrack, a matched ByteTrack baseline, CDFF-DETR inference code, tests and aggregate experiment results. Start with the [RoundaboutHD reproduction guide](roundabout_reproduction.md): it provides the original 12.3M detector and the evaluated 7,200-frame subset, annotations, frame mappings and cached detections. UA-DETRAC and pruned detector weights are not distributed. Obtain UA-DETRAC data from its [project page](https://sites.google.com/view/daweidu/projects/ua-detrac). The [evaluation protocol](evaluation.md) specifies both datasets’ subsets and preprocessing.
+The release includes NAHCTrack, a matched ByteTrack baseline, CDFF-DETR inference code, tests and aggregate experiment results. Start with the [RoundaboutHD reproduction guide](roundabout_reproduction.md): it provides the original 12.3M detector and the release bundle from which the current script selects 3,600 evaluation frames, annotations, frame mappings and cached detections. UA-DETRAC and pruned detector weights are not distributed. Obtain UA-DETRAC data from its [project page](https://sites.google.com/view/daweidu/projects/ua-detrac). The [evaluation protocol](evaluation.md) specifies both datasets’ subsets and preprocessing.
 
 ## Installation check
 
@@ -30,7 +30,7 @@ Coordinates are in original-image pixels. Keep scores above 0.1 so that ByteTrac
 
 ## Paired experiments
 
-Run NAHCTrack and ByteTrack on identical detection arrays with a fresh instance per video. To reproduce the paper, set `frame_rate=30` for UA-DETRAC and `frame_rate=15` for RoundaboutHD. The former is the experiment's tracker parameter, distinct from UA-DETRAC's 25 FPS source rate. Use the same sequence range, target classes, ignore regions, matching thresholds and metric aggregation. The [evaluation protocol](evaluation.md) gives the exact manuscript scope. The [RoundaboutHD package](roundabout_reproduction.md) supplies the inputs and evaluation command for the two included trackers with original CDFF-DETR. The other detector settings require models not distributed here; the generic pruning example is not the paper’s CDFF-DETR pruning recipe.
+Run NAHCTrack and ByteTrack on identical detection arrays with a fresh instance at the start of each selected half. Discard earlier-half state and rebase frame numbers before evaluation. To reproduce the paper, set `frame_rate=30` for UA-DETRAC and `frame_rate=15` for RoundaboutHD. The former is the experiment's tracker parameter, distinct from UA-DETRAC's 25 FPS source rate. Use the same sequence range, target classes, ignore regions, matching thresholds and metric aggregation. The [evaluation protocol](evaluation.md) gives the exact manuscript scope. The [RoundaboutHD package](roundabout_reproduction.md) supplies the inputs and evaluation command for the two included trackers with original CDFF-DETR. The other detector settings require models not distributed here; the generic pruning example is not the paper’s CDFF-DETR pruning recipe.
 
 For component ablation:
 

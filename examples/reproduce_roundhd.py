@@ -23,6 +23,8 @@ from roundhd_evaluation import METRICS, aggregate, evaluate
 
 ROOT = Path(__file__).resolve().parents[1]
 CAMERAS = ("cam01", "cam02", "cam03", "cam04")
+PAPER_FIRST_FRAME = 901
+PAPER_LAST_FRAME = 1800
 
 
 def save_json(path, value):
@@ -43,7 +45,10 @@ def expected_metrics():
 
 def run_sequence(args, sequence, detector, polygons):
     name = sequence["name"]
-    nframes = min(sequence["frames"], args.limit or sequence["frames"])
+    if sequence["frames"] < PAPER_LAST_FRAME:
+        raise ValueError(f"{name}: the release bundle must contain frames 1–{PAPER_LAST_FRAME}")
+    nframes = min(PAPER_LAST_FRAME - PAPER_FIRST_FRAME + 1,
+                  args.limit or PAPER_LAST_FRAME)
     destination = args.output / name
     destination.mkdir(parents=True, exist_ok=True)
     tracker_types = {"ByteTrack": ByteTrack, "NAHCTrack": NAHCTrack}
@@ -65,12 +70,13 @@ def run_sequence(args, sequence, detector, polygons):
     started = time.perf_counter()
     try:
         for frame in range(1, nframes + 1):
-            key = f"{frame:06d}"
+            bundle_frame = PAPER_FIRST_FRAME + frame - 1
+            key = f"{bundle_frame:06d}"
             if detector is None:
                 detections = cache[key]
             else:
                 if capture is not None:
-                    source_frame = int(mapping[frame]["source_video_frame0"])
+                    source_frame = int(mapping[bundle_frame]["source_video_frame0"])
                     if source_frame != current_source_frame:
                         capture.set(cv2.CAP_PROP_POS_FRAMES, source_frame)
                     ok, image = capture.read()
@@ -78,12 +84,12 @@ def run_sequence(args, sequence, detector, polygons):
                     if not ok:
                         raise ValueError(f"Cannot read {name}, source frame {source_frame}")
                 else:
-                    image_path = args.data / mapping[frame]["image_from_dataset_root"]
+                    image_path = args.data / mapping[bundle_frame]["image_from_dataset_root"]
                     image = cv2.imdecode(np.fromfile(image_path, dtype=np.uint8), cv2.IMREAD_COLOR)
                 if image is None or image.shape[:2] != (sequence["height"], sequence["width"]):
                     raise ValueError(f"Unexpected image dimensions: {name}, frame {frame}")
                 detections = detector(image)
-                fresh[key] = detections
+                fresh[f"{frame:06d}"] = detections
             for tracker_name, tracker in trackers.items():
                 tracks = tracker.update(detections, image_shape=(sequence["height"], sequence["width"]))
                 for x1, y1, x2, y2, track_id, score, _, _ in tracks:
@@ -98,7 +104,9 @@ def run_sequence(args, sequence, detector, polygons):
     if fresh:
         np.savez_compressed(destination / "detections.npz", **fresh)
     gt = load_rows(args.data / sequence["gt"])
-    gt = gt[gt[:, 0] <= nframes]
+    gt = gt[(gt[:, 0] >= PAPER_FIRST_FRAME)
+            & (gt[:, 0] < PAPER_FIRST_FRAME + nframes)].copy()
+    gt[:, 0] -= PAPER_FIRST_FRAME - 1
     results = []
     for tracker_name, rows in outputs.items():
         path = destination / f"{tracker_name}.txt"
@@ -122,7 +130,7 @@ def parse_args():
     parser.add_argument("--video-dir", type=Path, help="Optional original cam01.mp4...cam04.mp4; otherwise use bundle JPEGs")
     parser.add_argument("--tracker", choices=("both", "ByteTrack", "NAHCTrack"), default="both")
     parser.add_argument("--sequences", nargs="+", choices=CAMERAS, default=list(CAMERAS))
-    parser.add_argument("--limit", type=int, help="Prefix frames for a smoke test; no paper-table comparison")
+    parser.add_argument("--limit", type=int, help="First N frames of the selected half for a smoke test")
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
@@ -157,7 +165,7 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
     full = (args.limit is None and set(args.sequences) == set(CAMERAS)
-            and all(sequence["frames"] == 1800 for sequence in selected))
+            and all(sequence["frames"] >= PAPER_LAST_FRAME for sequence in selected))
     expected = expected_metrics()
     totals = []
     for name in dict.fromkeys(row["tracker"] for row in rows):
@@ -171,7 +179,10 @@ def main():
         print(name + ": " + ", ".join(f"{key}={metrics[key]:.2f}" if key != "IDSW" else f"{key}={metrics[key]}" for key in METRICS))
     save_json(args.output / "summary.json", {"mode": args.mode, "protocol": protocol["name"],
               "complete_paper_subset": full, "sequences": [s["name"] for s in selected],
-              "frames_per_sequence": {s["name"]: min(s["frames"], args.limit or s["frames"]) for s in selected},
+              "release_frame_range_one_based": [PAPER_FIRST_FRAME, PAPER_LAST_FRAME],
+              "source_video_frame_range_zero_based": [8100, 8999],
+              "output_frame_numbering": "1-based within the selected half; fresh tracker state",
+              "frames_per_sequence": {s["name"]: min(900, args.limit or 900) for s in selected},
               "onnx_providers": detector.session.get_providers() if detector is not None else [],
               "results": totals})
     if not full:

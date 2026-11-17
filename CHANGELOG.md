@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 — 2026-11-17
+
+- Synchronized both README editions, six paper figures and the 23-configuration comparison with the November 17 manuscript, including the focused 3D view and updated trajectory and miss-map examples.
+- Updated accuracy to the selected scene halves, including MVI_40772, totaling 3,204 UA-DETRAC and 3,600 RoundaboutHD frames.
+- Updated component, Q/R, fixed-observation and sensitivity results. Updated SRITrack in the MOT20 table and identified FACT as a literature reference with unavailable values left blank.
+- Changed RoundaboutHD reproduction to bundle frames 901–1800 with fresh tracker state and rebased GT/output frames.
+- Retained the detector release and existing data archives, with explicit current frame-selection instructions.
+
 ## 0.5.0 — 2026-11-06
 
 - Updated both README editions with the latest manuscript overview, a two-row 26-configuration results figure, synchronized tables and eight-column ByteTrack/NAHCTrack visualizations.

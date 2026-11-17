@@ -1,0 +1,7 @@
+tracker,detector,reid,HOTA,AssA,MOTA,IDF1,IDSW,tracking_ms,frames,aggregation,result_source,reference
+ByteTrack,YOLOX-X,False,68.04,64.83,87.70,82.99,1100,45.84,4463,TrackEval_combined_sequences,local_experiment,
+SparseTrack,YOLOX-X,False,69.90,67.77,87.84,85.32,990,18.14,4463,TrackEval_combined_sequences,local_experiment,
+IMM-JHSE,YOLOX-X,False,69.38,67.86,86.00,85.36,3016,461.56,4463,TrackEval_combined_sequences,local_experiment,
+SRITrack,YOLOX-X,True,66.39,61.71,86.54,80.20,2799,856.60,4463,TrackEval_combined_sequences,local_experiment,
+FACT,YOLOX-X,True,70.10,,86.90,86.20,1146,,,literature_reported,literature_reported,https://doi.org/10.1016/j.knosys.2026.115935
+NAHCTrack,YOLOX-X,False,69.47,66.89,87.88,84.53,1056,1165.37,4463,TrackEval_combined_sequences,local_experiment,

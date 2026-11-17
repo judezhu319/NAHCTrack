@@ -2,56 +2,68 @@
 
 [README](../README.md) · [Results](results.md) · [Reproduction](reproducibility.md)
 
-## Datasets
+## Datasets and frame ranges
 
-The experiments use the subsets below, not the complete datasets. The [RoundaboutHD reproduction package](roundabout_reproduction.md) supplies the evaluated frames and annotations from the [official dataset archive](https://doi.org/10.15125/BATH-01574), with its MIT license and attribution retained. Obtain UA-DETRAC data from the [project page](https://sites.google.com/view/daweidu/projects/ua-detrac); those data are not redistributed here.
+Vehicle tracking accuracy uses one selected half from each scene. Every tracker starts empty at the selected half's first frame. State from earlier frames is discarded.
 
-| Dataset | Evaluated views | Frames | Native resolution | Source rate | Valid boxes | Identities |
-|:--|:--|--:|:--|--:|--:|--:|
-| UA-DETRAC | MVI_39851, MVI_40131, MVI_40992, MVI_63553 | 6,630 | 960 × 540 | 25 FPS | 30,258 | 299 |
-| RoundaboutHD | cam01–cam04, 1,800 frames each | 7,200 | 3840 × 2160 | 15 FPS | 46,546 | 239 |
+| Dataset | Native resolution | Source rate | Evaluated frames | Valid GT observations | Identities |
+|:--|:--|--:|--:|--:|--:|
+| UA-DETRAC | 960 × 540 | 25 FPS | 3,204 | 24,133 | 199 |
+| RoundaboutHD | 3840 × 2160 | 15 FPS | 3,600 | 25,416 | 133 |
 
-UA-DETRAC evaluates cars, including occluded and truncated boxes. Its 172 frames without listed targets are evaluated as empty frames; no parking polygons are applied. RoundaboutHD evaluates vehicles as one class, using original zero-based frames 7200–8999 per camera, renumbered locally. These eight views informed method development and parameter selection. Detector AP uses separate image sets and class scopes.
+| Dataset | Scene | Source-video interval | Frames |
+|:--|:--|:--|--:|
+| UA-DETRAC | MVI_40772 | 601–1200, one-based | 600 |
+| UA-DETRAC | MVI_40131 | 1–822, one-based | 822 |
+| UA-DETRAC | MVI_40992 | 1–1080, one-based | 1,080 |
+| UA-DETRAC | MVI_63553 | 1–702, one-based | 702 |
+| RoundaboutHD | cam01–cam04, each | 8100–8999, zero-based | 900 |
 
-Detection directly resizes each image to 640 × 640, converts BGR to RGB and normalizes pixel values by 255. Predicted boxes are mapped back to original-image coordinates before tracking. The parking-region treatment below is an evaluation step, not image preprocessing or an online tracking operation.
+UA-DETRAC evaluates cars, including occluded and truncated boxes. Frames without listed targets are evaluated as empty frames. RoundaboutHD combines all four vehicle classes into one evaluation class. The methods use fixed, already trained original and pruned CDFF-DETR detectors. Detector AP is measured on separate image sets with its own class scope.
+
+Obtain UA-DETRAC from its [project page](https://sites.google.com/view/daweidu/projects/ua-detrac). The [RoundaboutHD release bundle](roundabout_reproduction.md) retains 1,800 frames per camera, corresponding to zero-based source frames 7200–8999. The current script selects bundle frames 901–1800, corresponding to source frames 8100–8999, then rebases GT and output to 1–900. The paper's qualitative labels retain the bundle frame numbers. Data sources and terms are linked in the reproduction guide.
+
+Detector preprocessing stretches the image to 640 × 640, converts BGR to RGB and normalizes pixel values by 255. Predicted boxes are mapped back to original-image coordinates. Tracking receives complete detector inputs and produces unfiltered trajectories.
 
 ## RoundaboutHD parking regions
 
-The comparison, ablation and sensitivity studies use `roundhd_valid_gt_priority_frame_parking_ignore_v1`. Tracking receives the full detections and produces unfiltered trajectories. Before evaluation:
+Comparison, ablation and sensitivity use `roundhd_valid_gt_priority_frame_parking_ignore_v1`. Before evaluation, the common preprocessing applies the following steps.
 
-1. Keep every valid GT observation; 32 conflicting boxes in 16 frames of cam03/cam04 remain ignore regions.
+1. Retain valid GT observations and treat conflicting same-frame annotations as ignore regions.
 2. Protect predictions assigned one-to-one to valid GT by Hungarian matching at IoU ≥ 0.5.
-3. Ignore unprotected predictions whose centers lie inside or on a frozen parking polygon, or whose intersection with a conflicting-GT box exceeds half the prediction area.
+3. Ignore unprotected predictions whose centers lie inside or on a frozen parking polygon, or whose overlap with a conflicting GT box exceeds half the prediction area.
 
-The [protocol JSON](../results/parking_protocol.json) contains polygons in original-image coordinates. No track ID, minimum duration or displacement threshold selects predictions. HOTA, CLEAR and identity metrics use the same filtered arrays. This custom evaluation rule is separate from the online tracker.
+The [protocol JSON](../results/parking_protocol.json) contains polygons in original-image coordinates. Track IDs, minimum durations and displacement thresholds do not select predictions. HOTA, CLEAR and identity metrics receive the same filtered arrays. The parking rules apply during evaluation, with the images and online tracker inputs retained in full.
 
 ## Metrics
 
-| Metric | Aggregation |
+| Metric | Vehicle-dataset aggregation |
 |:--|:--|
-| HOTA, DetA, AssA | Mean over IoU thresholds 0.05, 0.10, …, 0.95, then equal-weight mean over four views |
-| MOTA, IDF1 | Equal-weight mean over four views, in percent; matching IoU 0.5 |
-| IDSW, FP, FN | Sum over four views |
-| Accuracy difference | Percentage points unless explicitly identified as relative percent |
+| HOTA, DetA, AssA | Mean over IoU thresholds 0.05, 0.10, …, 0.95 within each scene, then equal-weight mean over four scenes |
+| MOTA, IDF1 | Equal-weight mean over four scenes, in percent, with matching IoU 0.5 |
+| IDSW, FP, FN | Sum over four scenes |
+| Accuracy difference | Percentage points |
 
-HOTA takes the square root of detection accuracy × association accuracy at each threshold before averaging. It cannot be reconstructed from the averaged DetA and AssA. Macro-averaged MOTA and IDF1 likewise cannot be reconstructed from pooled counts.
+HOTA takes the square root of detection accuracy × association accuracy at each threshold before averaging. Preserve the per-scene computation when reproducing macro-averaged HOTA, MOTA and IDF1.
 
-## Tracker settings
+The additional MOT20 comparison uses the latter halves of MOT20-01, 02, 03 and 05, totaling 4,463 frames. Five local methods use the same YOLOX-X detections from the SparseTrack release, with combined-sequence TrackEval aggregation. The sixth row, FACT, is quoted from its paper's YOLOX-X + FAC configuration and is a literature reference rather than a run on these shared local inputs. Its unavailable AssA and time remain unreported. The November 17 manuscript reports SBS-S50 appearance features trained on the development halves for the pedestrian SRITrack configuration. NAHCTrack also uses parameters calibrated on the development halves. See the [results guide](results.md) for the values and FACT reference.
 
-For paper reproduction, the tracker parameter is `frame_rate=30` on UA-DETRAC and `frame_rate=15` on RoundaboutHD. The UA setting differs from the source video's 25 FPS and determines the lost-track buffer; retain the experiment setting when comparing with the reported results.
+## Tracker configurations
 
-The manuscript compares 22 configurations: 12 without ReID and 10 with ReID. The included ByteTrack baseline uses the same 0.65 high-confidence split and lifecycle as NAHCTrack, with A/B/C disabled. Current NAHCTrack uses history capacity 16, four self-check samples, competitor support 0.3, observation exponent 64, process-noise minimum 0.125 and observation-noise minimum 0.001, without small-target damping. Other trackers retain their evaluated configurations.
+The main comparison contains 23 configurations, consisting of 22 baselines and NAHCTrack. Thirteen baselines and NAHCTrack run without ReID, and nine baselines enable it. The [main CSV](../results/tracker_comparison.csv) records the names, publication venues, architectures and grouping. CATrack is reproduced from the paper using its MOT20 configuration. BUSCA uses ByteTrack as its base tracker. SUSHI uses vehicle-fine-tuned weights and offline hierarchical graph association in 320-frame chunks.
 
-ReID configurations use VeRi-776 FastReID SBS-R50-IBN features. TrackSSM uses the authors' MOT17 motion-network weights without ReID. SU-T uses the official SUT_UKF branch without ReID. SRITrack uses its online association and camera-motion compensation with the shared vehicle ReID model, without sports-domain PTA retraining. These comparison-model weights are not distributed here.
+StrongSORT, Deep OC-SORT, ConfTrack, DiffMOT, TrackTrack, SRITrack and CATrack use SBS-R50-IBN vehicle appearance weights based on FastReID. BUSCA uses its accompanying ResNet50 encoder. Other learned methods retain their accompanying models. Comparison-model weights are obtained from their respective implementations.
 
-The completed TrackSSM/SU-T/SRITrack runs use the canonical detector inputs and common protocol. Retained SparseTrack, MotionTrack and ConfTrack results come from their recorded comparison runs; bitwise detector equivalence across every backend of all 22 configurations was not established.
+The included ByteTrack baseline uses the same detections, 0.65 high-confidence split and lifecycle as NAHCTrack, with A/B/C disabled. NAHCTrack uses history capacity 16, four self-check samples, competitor support 0.3, observation exponent 64, process-noise minimum 0.125 and observation-noise minimum 0.001. Small-target damping is disabled.
+
+For vehicle reproduction, use `frame_rate=30` on UA-DETRAC and `frame_rate=15` on RoundaboutHD. These tracker parameters control lost-track retention, giving 25 and 12 frames respectively. UA-DETRAC's source-video rate is 25 FPS. Unconfirmed matching uses a 0.7 cost gate. Track duplication is resolved at IoU > 0.85 by retaining the longer-lived trajectory.
 
 ## Hardware and timing
 
-The workstation has an AMD Ryzen 7 6800H CPU, AMD Radeon RX 6800S GPU and 24 GB RAM, running Windows 11, Python 3.10.8 and ONNX Runtime 1.20.1. Detection uses DirectML FP32, 640 × 640 input and batch size one. Detector training used a separate RTX 4090 environment.
+Vehicle tracking and timing use Windows 11 on an AMD Ryzen 7 6800H CPU, AMD Radeon RX 6800S GPU and 24 GB RAM. Numerical libraries and tracker workers use one CPU thread. Networks use DirectML where supported and CPU inference otherwise. Detection uses ONNX FP32, 640 × 640 input and batch size one. Detector training, pruning and fine-tuning use an RTX 4090 environment.
 
-The main table reports **tracker-only ms/frame**: applicable online ReID inference, motion prediction, association, state/lifecycle update and construction of MOT output rows. It excludes detection, image reading, initialization, evaluation filtering, visualization and disk output. ReID includes crop preparation, network execution and feature normalization. StrongSORT++ additionally includes full-sequence AFLink/GSI time amortized over the dataset and is labeled `online_plus_amortized_offline`.
+Main-table tracking time includes applicable appearance extraction, motion inference, association, state/lifecycle updates and MOT output formatting. It excludes detector inference, model initialization, warm-up, evaluation and file I/O. SUSHI reports complete-sequence offline processing amortized per frame.
 
-The NAHCTrack and new-three-method measurements use 30 initialization frames and 20 timed frames per view, repeated three times: 240 observations per dataset–detector setting. Accuracy uses all evaluated frames. The [NAHCTrack stage measurements](../results/nahctrack_stages.csv) give in-memory detection-plus-tracking times of 52.08/47.07 ms on UA-DETRAC and 74.92/70.84 ms on RoundaboutHD (original/pruned detector), excluding decoding and display.
+Vehicle times retain completed measurements of the same configurations and are weighted by the actual frame counts of their original measurement segments. The accuracy figures use the selected halves listed above. The two frame scopes are recorded separately in the manuscript. The reproduction script checks tracking accuracy, and its wall-clock progress includes evaluation and I/O overhead. End-to-end detector-plus-tracker throughput requires a separately measured processing loop.
 
-In the ablation, A/AB/AC/ABC use the no-damping timing batch; baseline/B/C/BC retain the factorial timing batch. For example, RoundaboutHD/CDFF ByteTrack is 5.14 ms in the main comparison and 4.36 ms in the factorial table. These are distinct measurements of the same accuracy configuration. Independent detector timings must not be added to these tracker times to claim measured end-to-end throughput.
+The retained ByteTrack, SparseTrack, IMM-JHSE and NAHCTrack MOT20 timings use 30 warm-up frames and 20 measured frames per scene, repeated three times, with equal scene averaging. SRITrack's updated time is the value reported in the November 17 manuscript for its new appearance configuration; the earlier SRITrack timing is superseded. FACT has no reported timing. Complete test halves determine local accuracy results.

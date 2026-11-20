@@ -2,6 +2,10 @@
 
 [README](../README.md) · [Evaluation protocol](evaluation.md) · [CSV data](../results/README.md)
 
+## Detector accuracy and efficiency
+
+LAMP and DepGraph reduce CDFF-DETR from 12.3M to 8.9M parameters and from 55.1 to 39.7 GFLOPs. In Table 2, the detector weight size decreases from 23.9 to 17.4 MiB. Pruning increases desktop detection throughput from 38.96 to 45.86 fps on UA-DETRAC and from 36.68 to 42.28 fps on RoundaboutHD. AP changes from 85.40% to 85.72% and from 84.92% to 83.38%, respectively. The [detector comparison](../results/detector_comparison.csv) includes RT-DETR-R18 and both CDFF-DETR models.
+
 ## Main comparison
 
 The [92-row CSV](../results/tracker_comparison.csv) reports 23 configurations under two vehicle datasets and two detector settings. Accuracy uses 3,204 UA-DETRAC frames and 3,600 RoundaboutHD frames, with fresh tracker state at each selected half. Values below are ByteTrack → NAHCTrack.
@@ -19,7 +23,7 @@ With pruned CDFF-DETR on UA-DETRAC, NAHCTrack has the highest HOTA, AssA and IDF
 
 On original-detector RoundaboutHD, NAHCTrack leads AssA and IDF1, and ranks second in HOTA behind TrackSSM's 78.62. MotionTrack has fewer switches, 32 versus 38. With the pruned detector, NAHCTrack ranks second in AssA, IDF1 and IDSW, and fourth in HOTA. C-TWiX reaches AssA 77.36 and IDF1 83.33, while MotionTrack has 30 switches.
 
-NAHCTrack's tracker-only times are 13.14/13.22 ms on UA-DETRAC and 36.26/36.13 ms on RoundaboutHD, in original/pruned order. The measurements and accuracy intervals follow the [evaluation protocol](evaluation.md). The [reproduction guide](roundabout_reproduction.md) covers the ByteTrack and NAHCTrack rows with original RoundaboutHD CDFF-DETR.
+NAHCTrack's tracker-only times are 13.14/13.22 ms on UA-DETRAC and 36.26/36.13 ms on RoundaboutHD, in original/pruned order. Across the four settings, NAHCTrack takes 6.23–8.71 times as long as ByteTrack and 73.1%–84.3% less time per frame than the fastest ReID-based tracker in each setting. The [evaluation protocol](evaluation.md) specifies the timing boundaries. The [reproduction guide](roundabout_reproduction.md) covers the ByteTrack and NAHCTrack accuracy rows with original RoundaboutHD CDFF-DETR.
 
 ## Component ablation
 
@@ -38,7 +42,7 @@ The [32-row experiment](../results/ablation.csv) evaluates all eight A/B/C combi
 | roundhd | cdff | +5.48 | 54 → 43 | +2.04 |
 | roundhd | prune | +5.55 | 47 → 37 | +2.10 |
 
-CIAN accounts for the largest HOTA gains. Adding B to A improves identity consistency on RoundaboutHD, and adding C to AB improves HOTA in all four settings. On original-detector UA-DETRAC, A and AB are identical, as are AC and ABC. The component effects depend on the scene and detector.
+CIAN alone adds 5.48–5.68 HOTA points for 0.08–0.71 ms/frame of extra tracking time. On RoundaboutHD, B alone removes 13 ID switches with either detector. Adding C to AB improves HOTA by 0.49–2.10 points across the four settings. B accounts for most of the additional work. Removing it from ABC saves 10.25–10.54 ms/frame on UA-DETRAC and 30.33–30.47 ms/frame on RoundaboutHD.
 
 ## Process and observation noise
 
@@ -51,7 +55,7 @@ The [16-row Q/R ablation](../results/qr_ablation.csv) keeps B/C enabled and vari
 | roundhd | cdff | 71.41 | 72.72 | 77.77 | 77.79 |
 | roundhd | prune | 70.48 | 71.86 | 76.85 | 76.87 |
 
-Observation adaptation supplies most of the gain in this study. Combining Q and R adds a small scene-dependent change over R alone. The [fixed-observation control](../results/observation_control.csv) reports the corresponding high-confidence fixed-noise comparison.
+Relative to neutral noise, adapting R alone adds 6.18 HOTA points on average, compared with 1.36 for Q alone. Adding Q to R changes HOTA by at most 0.02 points and removes one more ID switch on original-detector UA-DETRAC. In the [high-confidence control](../results/observation_control.csv), fixing R at its lower bound for high-confidence detections changes the four percentage-based metrics by less than 0.001 points and preserves each IDSW count.
 
 ## Parameter sensitivity
 
@@ -72,7 +76,7 @@ The center gives HOTA 84.6706 on UA-DETRAC and 76.8653 on RoundaboutHD. All swep
 
 ## Qualitative comparisons
 
-The README retains ByteTrack and NAHCTrack from the November 17 manuscript's three vehicle comparison figures. All three use original CDFF-DETR on UA-DETRAC and the pruned detector on RoundaboutHD. Spatial miss maps accumulate each scene's complete test half.
+The README shows the ByteTrack and NAHCTrack rows from Figs. 9–11. The figures use original CDFF-DETR on UA-DETRAC and the pruned detector on RoundaboutHD. Fig. 9 follows a vehicle through occlusion in MVI_40992 and another in cam03. NAHCTrack retains ID 6 and ID 29, respectively. ByteTrack briefly switches to ID 5 in the first scene and switches from ID 35 to ID 45 after a missed match in the second.
 
 | Scene | ByteTrack matched/GT frames | NAHCTrack matched/GT frames | ByteTrack FN/GT | NAHCTrack FN/GT |
 |:--|--:|--:|--:|--:|
@@ -85,7 +89,7 @@ The README retains ByteTrack and NAHCTrack from the November 17 manuscript's thr
 | cam03 | 291/323 | 322/323 | 343/7638 | 147/7638 |
 | cam04 | 201/221 | 221/221 | 314/7214 | 233/7214 |
 
-Coverage combines valid matches across predicted IDs, counting each frame once. Gray lines show complete GT paths, and cyan lines show the actually matched portions. Coverage increases in all eight selected cases. Full-half misses decrease in seven scenes; MVI_40131 increases by three. Miss maps use a 32 × 18 grid and a shared 0–100% FN/GT scale. Cells with fewer than five GT observations remain uncolored, with their observations retained in the totals. The selected vehicle intervals illustrate tracking behavior, while the main tables quantify the complete test halves.
+Fig. 10 counts each matched frame once, including matches across predicted IDs. NAHCTrack covers more frames than ByteTrack for all eight selected vehicles and more than every other tracker shown for seven. Fig. 11 aggregates misses over each complete test segment. Relative to ByteTrack, total misses fall in seven scenes and increase by three in MVI_40131. Among all five trackers shown in the paper, NAHCTrack has the fewest scene-wide misses in six scenes and the fewest misses inside the marked regions in all eight. The maps use a 32 × 18 grid and a shared 0–100% FN/GT scale. Cells with fewer than five GT observations remain uncolored, and their observations still count toward the totals.
 
 ## Additional MOT20 evaluation
 
@@ -102,4 +106,10 @@ The latter halves of MOT20-01, 02, 03 and 05 contain 4,463 frames. The five loca
 
 FACT values are quoted from [Song et al., *FACT: Feature Adaptive Continual-learning Tracker for multiple object tracking*](https://doi.org/10.1016/j.knosys.2026.115935), using its reported YOLOX-X configuration with FAC enabled. Its missing AssA and timing are not supplied or inferred. This reference does not share the local detection cache. The [CSV](../results/mot20_comparison.csv) identifies its source explicitly.
 
-NAHCTrack uses development-calibrated `gamma=32`, `r_min=0.01`, `r_max=2`, `n_selfcheck=10`, `track_buffer=45`, `low_thresh=0.165`, `track_thresh=0.625` and `match_thresh=0.775`. Relative to the local ByteTrack run, HOTA improves by 1.43 percentage points and IDSW decreases by 44, with tracker time increasing from 45.84 to 1165.37 ms/frame. These dense pedestrian results describe accuracy transfer and its computational cost. The vehicle defaults remain the implementation's default configuration.
+NAHCTrack uses development-calibrated `gamma=32`, `r_min=0.01`, `r_max=2`, `n_selfcheck=10`, `track_buffer=45`, `low_thresh=0.165`, `track_thresh=0.625` and `match_thresh=0.775`. Relative to the local ByteTrack run, HOTA, AssA, MOTA and IDF1 improve by 1.43, 2.06, 0.18 and 1.54 percentage points. IDSW decreases by 44, and tracker time increases from 45.84 to 1165.37 ms/frame.
+
+## Jetson inference and video throughput
+
+The [edge detector benchmark](../results/jetson_detector.csv) compares six inference configurations of the pruned detector on a Jetson Orin Nano Super. TensorRT FP16 processes a 640 × 640 input in 36.48 ms on UA-DETRAC and 46.45 ms on RoundaboutHD (27.41 and 21.53 detector fps). Relative to PyTorch FP32, energy per detected frame falls from 1.6750 to 0.4763 J on UA-DETRAC and from 1.2732 to 0.5005 J on RoundaboutHD.
+
+The [scheduling experiment](../results/jetson_scheduling.csv) uses the same 180-frame, 1280 × 720 road video and pruned UA-DETRAC detector in TensorRT FP16 for both runs. Overlapping GPU inference with CPU postprocessing, tracking and drawing increases the sustained display rate from 11.25 to 21.34 fps (+89.7%). The mean display period falls from 88.89 to 46.85 ms, while mean latency from reading a frame to finishing its drawing increases from 87.39 to 98.36 ms.

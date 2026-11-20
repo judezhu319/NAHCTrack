@@ -1,12 +1,12 @@
 # NAHCTrack
 
-**Noise-Adaptive and History-Calibrated Tracking for roadside vehicles.**
+**Roadside vehicle tracking with noise-adaptive estimation and history-calibrated association.**
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Method](docs/method.md) · [Detectors](docs/detectors.md) · [Pruning](docs/pruning.md) · [RoundaboutHD reproduction](docs/roundabout_reproduction.md) · [Results](docs/results.md) · [API](docs/api.md)
 
-NAHCTrack extends ByteTrack with **CIAN**, which adapts Kalman process and observation noise, and **HC-IoU**, which calibrates association using accepted box histories. It tracks vehicles without an appearance network or learned tracker weights.
+NAHCTrack extends ByteTrack to track vehicles through occlusion and changes in apparent size without an appearance network. **CIAN** adapts Kalman noise to prediction errors and detection confidence. **HC-IoU** compares each candidate detection with the track’s recent position and scale history before assigning an identity.
 
-**Reproduce the RoundaboutHD comparison.** The [reproduction guide](docs/roundabout_reproduction.md) provides the original 12.3M CDFF-DETR model, annotations and detection caches. The current evaluation selects **900 frames per camera, 3,600 frames in total**, and initializes both trackers at the start of each selected half.
+**Reproduce the RoundaboutHD result.** On the same original CDFF-DETR detections, ByteTrack scores **68.80 HOTA / 79.32 IDF1 / 58 ID switches** and NAHCTrack scores **77.79 / 84.63 / 38**. The download contains detections and annotations for replay. The original detector and camera images also support fresh inference. [Reproduction guide](docs/roundabout_reproduction.md)
 
 [Original RoundaboutHD model](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_roundhd.onnx) · [RoundaboutHD data downloads](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1)
 
@@ -14,7 +14,7 @@ NAHCTrack extends ByteTrack with **CIAN**, which adapts Kalman process and obser
 
 <a href="assets/overview.png"><img src="assets/overview.png" alt="Detector compression, noise-adaptive and history-calibrated tracking, and edge deployment" width="100%"></a>
 
-The pipeline connects detector compression and fine-tuning, NAHCTrack association and edge deployment. CIAN adapts prediction covariance from the last accepted innovation and observation covariance from current confidence. HC-IoU aligns candidate detections with accepted box histories to refine high-confidence assignments, recover lost tracks and screen low-confidence continuations. TensorRT FP16 and overlapping CPU/GPU work support deployment. The [method guide](docs/method.md) gives the equations and implementation details.
+CIAN scales the process noise using the last stored normalized innovation and the observation noise using the confidence of the current detection. HC-IoU projects the candidate box back to earlier frames along the track’s position and scale trends. The resulting geometric evidence can correct which track receives a high-confidence detection, recover a lost track or continue an active track with a low-confidence detection. [Method and equations](docs/method.md)
 
 ## Key results
 
@@ -22,11 +22,11 @@ The pipeline connects detector compression and fine-tuning, NAHCTrack associatio
 
 The red open star denotes NAHCTrack. Hollow markers omit ReID and filled markers use it. Dashed arrows connect ByteTrack to NAHCTrack. The top row shows UA-DETRAC and the bottom row RoundaboutHD, with original/pruned CDFF-DETR in the left/right columns. Axis-side symbols project the same measurements. The UA-DETRAC panels focus on the dense result range; C-TWiX and SUSHI values outside that range remain in the complete tables below. The shaded region has no fewer switches and no higher HOTA or IDF1 than NAHCTrack.
 
-Across the four settings, HOTA improves by **6.22–8.99 percentage points** and IDF1 by **2.93–5.31 points** over ByteTrack. Total IDSW decreases from **114 to 77**. NAHCTrack leads HOTA, AssA and IDF1 with pruned CDFF-DETR on UA-DETRAC, and leads AssA and IDF1 with original CDFF-DETR on RoundaboutHD.
+Across the four settings, NAHCTrack improves HOTA by **6.22–8.99 percentage points** and IDF1 by **2.93–5.31 points** over ByteTrack. Summed across the four settings, ID switches decrease from **114 to 77**. With the pruned detector on UA-DETRAC, NAHCTrack leads in HOTA, AssA and IDF1. With the original detector on RoundaboutHD, it leads in AssA and IDF1. Tracking takes about **13.2 ms/frame** on UA-DETRAC and **36.2 ms/frame** on RoundaboutHD. The high-confidence history checks account for most of the extra time over ByteTrack. [Component ablation](docs/results.md)
 
 ## Benchmark tables
 
-Both tables contain **22 comparison methods and NAHCTrack**. Each cell reports **original / pruned CDFF-DETR**. † uses ReID and ‡ performs offline sequence association. Bold values are best within each detector setting, including ties.
+Tables 3 and 4 compare **22 trackers and NAHCTrack**. Each cell gives the **original / pruned CDFF-DETR** results. † marks methods that use ReID and ‡ marks offline sequence association. CATrack was reproduced from the authors’ method description. Bold values are best within each detector setting, including ties.
 
 ### UA-DETRAC
 
@@ -88,7 +88,9 @@ Both tables contain **22 comparison methods and NAHCTrack**. Each cell reports *
 
 Accuracy metrics are percentages, IDSW is a count and time is ms/frame. The last row uses unrounded NAHCTrack − ByteTrack differences from the manuscript. Accuracy uses the selected half-sequences. Timing retains completed measurements of the same configurations, weighted by the actual frame counts of their measurement segments. It includes applicable appearance extraction, motion inference, association, state updates and output formatting. SUSHI includes amortized full-sequence offline processing. Detection, initialization, warm-up, evaluation and file I/O are excluded. See the [92-row CSV](results/tracker_comparison.csv) and [evaluation protocol](docs/evaluation.md).
 
-The [results guide](docs/results.md) also covers the component and Q/R ablations, parameter sensitivity and the six-method MOT20 comparison.
+On the second halves of four **MOT20** pedestrian sequences, NAHCTrack improves HOTA from **68.04 to 69.47** and reduces ID switches from **1,100 to 1,056** relative to ByteTrack. Its tracking time rises from 45.84 to 1,165.37 ms/frame on this dense pedestrian benchmark. [MOT20 results and ablations](docs/results.md)
+
+LAMP and DepGraph pruning reduce CDFF-DETR’s parameter count by **27.6%** and computation by **27.9%**. On a Jetson running the pruned detector in TensorRT FP16, overlapping GPU inference with CPU processing increases the display rate of a 1280 × 720 video from **11.25 to 21.34 fps**. Mean latency from reading a frame to displaying it increases from **87.39 to 98.36 ms**. [Experimental tables](results/README.md)
 
 ## Datasets
 
@@ -100,10 +102,10 @@ Top row, left to right, MVI_40772, MVI_40131, MVI_40992 and MVI_63553. Bottom ro
 
 | Dataset and source | Tracking accuracy subset | Processing |
 |:--|:--|:--|
-| [UA-DETRAC](https://sites.google.com/view/daweidu/projects/ua-detrac) | One-based source frames MVI_40772 **601–1200**, MVI_40131 **1–822**, MVI_40992 **1–1080**, MVI_63553 **1–702**. **3,204 frames** in total. | Evaluate cars, retain occluded/truncated boxes and empty frames. Native 960 × 540 at 25 FPS. |
-| [RoundaboutHD](https://github.com/siri-rouser/RoundaboutHD) · [data archive](https://doi.org/10.15125/BATH-01574) | cam01–cam04, zero-based source-video frames **8100–8999** per camera. **3,600 frames** in total. | Evaluate all vehicle classes together. Native 3840 × 2160 at 15 FPS. Parking-region exclusions with valid-GT protection apply during evaluation. |
+| UA-DETRAC | One-based source frames MVI_40772 **601–1200**, MVI_40131 **1–822**, MVI_40992 **1–1080**, MVI_63553 **1–702**. **3,204 frames**, 24,133 boxes and 199 vehicle identities. | Evaluate cars, retaining occluded and truncated targets and empty frames. Native 960 × 540 at 25 fps. |
+| [RoundaboutHD official archive](https://doi.org/10.15125/BATH-01574) | cam01–cam04, zero-based source frames **8100–8999** per camera. **3,600 frames**, 25,416 valid boxes and 133 vehicle identities across four independent camera sequences. | Evaluate four vehicle classes together. Native 3840 × 2160 at 15 fps. The parking-region filter preserves predictions that match valid ground truth. |
 
-Detector input is directly resized to 640 × 640, and predicted boxes are mapped back to original pixels. The [RoundaboutHD Release](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1) contains 1,800 frames per camera. The current reproduction script selects bundle frames **901–1800**, renumbers them **1–900**, and starts afresh. Images, annotations, mappings and caches retain the source MIT terms and attribution. Obtain UA-DETRAC from its provider. The [evaluation guide](docs/evaluation.md) specifies frame numbering, classes and parking rules.
+Detector input is resized directly to 640 × 640, and predicted boxes are mapped back to original pixels. The RoundaboutHD subset contains 1,800 frames per camera. The script selects bundle frames **901–1800**, renumbers them **1–900** and starts each tracker empty. The subset retains the dataset authors’ MIT license and attribution. [Download the subset](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1) · [Evaluation protocol](docs/evaluation.md)
 
 ## Qualitative comparisons
 
@@ -119,13 +121,13 @@ In MVI_40992, ByteTrack displays IDs **6 → 5 → 6 → 6**, while NAHCTrack ke
 
 <a href="assets/qualitative-continuity.png"><img src="assets/qualitative-continuity.png" alt="Eight selected vehicles and their accumulated matched-frame coverage" width="100%"></a>
 
-Each column follows one vehicle over its complete annotated interval within the test segment. Coverage combines valid matches across predicted IDs, counting each frame once. NAHCTrack improves coverage in all eight selected cases. In cam01, cam02 and cam03, ByteTrack → NAHCTrack is **191/202 → 201/202**, **180/186 → 185/186** and **291/323 → 322/323** frames. Gray lines show ground-truth paths and cyan lines show matched portions, with gaps left unconnected.
+Each column shows one vehicle’s complete annotated trajectory within the test segment. Coverage counts each matched frame once, even if the predicted ID changes. NAHCTrack covers more frames than ByteTrack for all eight vehicles, including **291/323 → 322/323** frames in cam03 and **201/221 → 221/221** in cam04. Gray lines show the annotated path and cyan lines its matched portions. Across all five trackers in the paper, NAHCTrack has the highest coverage outright for seven of the eight vehicles.
 
 ### Where matches are missed
 
 <a href="assets/qualitative-missmaps.png"><img src="assets/qualitative-missmaps.png" alt="Spatial miss rates over the complete selected test half of each scene" width="100%"></a>
 
-Each column accumulates the complete selected test half, lasting 600–1080 frames. Yellow to red encodes FN/GT from 0–100% on a 32 × 18 grid. Cells with fewer than five GT observations remain uncolored, while their observations remain in the FN/GT totals. NAHCTrack has fewer misses in seven of eight scenes. In MVI_40772, misses decrease from **531/9694 to 247/9694**. MVI_40131 has three more misses, **362/7272 → 365/7272**. In cam03, they decrease from **343/7638 to 147/7638**. The [results guide](docs/results.md) provides the eight paired counts.
+Cell colors show the fraction of missed ground-truth observations (FN/GT) on a 32 × 18 grid over each complete test segment. Cells with fewer than five observations remain uncolored. Across the two rows shown, NAHCTrack has fewer misses than ByteTrack in **seven of eight scenes**. For example, cam03 drops from **343/7,638 to 147/7,638**, while MVI_40131 increases from **362/7,272 to 365/7,272**. In the paper’s five-tracker comparison, NAHCTrack records the fewest misses in six whole scenes and in the shared red-boxed regions of all eight. [Counts for all eight scenes](docs/results.md)
 
 ## Installation
 
@@ -192,6 +194,6 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-The code accompanies the NAHCTrack manuscript. Publication metadata and a paper link will be added when available. Use **NAHCTrack — Noise-Adaptive and History-Calibrated Tracking** when referring to this implementation.
+This repository accompanies *NAHCTrack: Roadside vehicle tracking with noise-adaptive estimation and history-calibrated association*.
 
 The implementation builds on [ByteTrack](https://github.com/FoundationVision/ByteTrack) and [BoxMOT](https://github.com/mikel-brostrom/boxmot). Code is distributed under [AGPL-3.0](LICENSE); retained upstream licenses are listed in [third-party notices](THIRD_PARTY_NOTICES.md). Legacy `chart` imports and `chart-mot` commands remain available.

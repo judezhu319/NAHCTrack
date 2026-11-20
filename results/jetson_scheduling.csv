@@ -1,0 +1,8 @@
+metric,unit,serial,inter_frame_overlap,change_percent
+Network inference and data transfer,ms,41.66,31.75,-23.8
+NAHCTrack tracking,ms,25.87,25.51,-1.4
+Mean display period,ms,88.89,46.85,-47.3
+P95 display period,ms,97.62,53.01,-45.7
+Mean end-to-end latency,ms,87.39,98.36,+12.6
+P95 end-to-end latency,ms,97.41,104.98,+7.8
+Display frame rate,fps,11.25,21.34,+89.7

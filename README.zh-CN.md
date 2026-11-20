@@ -1,12 +1,12 @@
 # NAHCTrack
 
-**面向路侧车辆的噪声自适应与历史校准跟踪。**
+**NAHCTrack：基于噪声自适应估计与历史校准关联的路侧车辆跟踪。**
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [方法](docs/method.md) · [检测器](docs/detectors.md) · [剪枝](docs/pruning.md) · [RoundaboutHD 复现](docs/roundabout_reproduction.md) · [实验结果](docs/results.md) · [API](docs/api.md)
 
-NAHCTrack 在 ByteTrack 上引入 **CIAN** 与 **HC-IoU**。CIAN 根据运动新息和检测置信度调整卡尔曼过程噪声与观测噪声，HC-IoU 利用已接纳检测框的历史几何一致性校准关联。跟踪器无需外观网络或额外训练权重。
+NAHCTrack 在 ByteTrack 基础上，通过运动和几何信息跟踪被遮挡或表观尺寸发生变化的车辆，无需外观重识别网络。**CIAN** 根据预测误差和检测置信度调整卡尔曼噪声。**HC-IoU** 将候选框与轨迹近期的位置及尺度变化进行比较，判断检测结果应归属哪条轨迹。
 
-**复现 RoundaboutHD 对比结果。** [复现指南](docs/roundabout_reproduction.md)提供原始 12.3M CDFF-DETR 模型、标注和检测缓存。当前评测每机位取 **900 帧，共 3,600 帧**，两种跟踪器均从所选半段的首帧清空状态后运行。
+**复现 RoundaboutHD 结果。** 使用同一组原始 CDFF-DETR 检测结果，ByteTrack 的 HOTA、IDF1 和 ID 切换数分别为 **68.80、79.32 和 58**，NAHCTrack 分别为 **77.79、84.63 和 38**。下载检测缓存和标注即可复算跟踪指标，也可下载原始检测器和相机图像重新推理。[复现步骤](docs/roundabout_reproduction.md)
 
 [RoundaboutHD 原始检测模型](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_roundhd.onnx) · [RoundaboutHD 数据下载](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1)
 
@@ -14,7 +14,7 @@ NAHCTrack 在 ByteTrack 上引入 **CIAN** 与 **HC-IoU**。CIAN 根据运动新
 
 <a href="assets/overview.png"><img src="assets/overview.png" alt="检测器压缩、噪声自适应与历史校准跟踪以及边缘部署整体框架" width="100%"></a>
 
-整体流程包含检测器压缩与微调、NAHCTrack 跟踪和边缘部署。CIAN 利用上次有效匹配的新息调整预测协方差，利用当前检测置信度调整观测协方差。HC-IoU 将候选检测与可信历史对齐，用于高置信度归属修正、丢失恢复与低置信度续接。部署部分采用 TensorRT FP16 与帧间 CPU/GPU 并行调度。[方法说明](docs/method.md)给出公式及实现细节。
+CIAN 使用上一次保存的归一化新息调整过程噪声，并根据当前检测置信度调整观测噪声。HC-IoU 沿轨迹的位置和尺度变化趋势，将候选框反投影到历史帧。跨帧几何一致性用于修正高置信度检测的轨迹归属、恢复丢失轨迹，以及利用低置信度检测延续已有轨迹。[方法与公式](docs/method.md)
 
 ## 主要结果
 
@@ -22,11 +22,11 @@ NAHCTrack 在 ByteTrack 上引入 **CIAN** 与 **HC-IoU**。CIAN 根据运动新
 
 红色空心星形表示 NAHCTrack，空心与实心标记分别表示未启用和启用 ReID。虚线箭头由 ByteTrack 指向 NAHCTrack。上、下两排分别为 UA-DETRAC 与 RoundaboutHD，左、右两列分别为原始与剪枝 CDFF-DETR。轴旁标记是同一组指标的投影。UA-DETRAC 面板聚焦结果密集区，范围外的 C-TWiX 与 SUSHI 数值完整列在下方表格中。阴影区域表示 IDSW 不少于 NAHCTrack，且 HOTA、IDF1 均不高于 NAHCTrack 的区域。
 
-相较于 ByteTrack，四种设置的 HOTA 提高 **6.22–8.99 个百分点**，IDF1 提高 **2.93–5.31 个百分点**，IDSW 合计由 **114 次降至 77 次**。NAHCTrack 在 UA-DETRAC 剪枝检测设置下取得最优 HOTA、AssA 和 IDF1，在 RoundaboutHD 原始检测设置下取得最优 AssA 和 IDF1。
+相较于 ByteTrack，四种设置的 HOTA 提高 **6.22–8.99 个百分点**，IDF1 提高 **2.93–5.31 个百分点**，ID 切换次数按四种设置合计从 **114 降至 77**。使用剪枝检测器时，NAHCTrack 在 UA-DETRAC 上的 HOTA、AssA 和 IDF1 均排名第一。使用原始检测器时，它在 RoundaboutHD 上的 AssA 和 IDF1 排名第一。两个数据集的跟踪耗时分别约为 **13.2 和 36.2 ms/帧**，相对 ByteTrack 增加的时间主要来自高置信度阶段的历史一致性检查。[组件消融结果](docs/results.md)
 
 ## 评测表格
 
-两张表均包含 **22 种对比方法和 NAHCTrack**。每格按 **原始／剪枝 CDFF-DETR** 排列。† 表示启用 ReID，‡ 表示离线序列关联。加粗值为各检测设置下的最优值，并列值均加粗。
+论文表 3 和表 4 对比了 **22 种跟踪器与 NAHCTrack**。每格依次列出 **原始／剪枝 CDFF-DETR** 的结果。† 表示使用 ReID，‡ 表示离线序列关联。CATrack 根据其原论文的方法描述复现。每种检测设置下的最优值以粗体标出，并列值均加粗。
 
 ### UA-DETRAC
 
@@ -88,7 +88,9 @@ NAHCTrack 在 ByteTrack 上引入 **CIAN** 与 **HC-IoU**。CIAN 根据运动新
 
 精度指标单位为 %，IDSW 为次数，耗时为 ms/帧。末行采用论文中未舍入的 NAHCTrack − ByteTrack 差值。精度采用所选半段评测，耗时沿用已完成的同配置实测记录，按原测量片段的实际帧数加权统计。耗时包含所需的外观特征提取、运动推理、关联、状态更新及输出格式化，SUSHI 包含完整序列离线处理的每帧摊销时间。检测、初始化、预热、评测和文件读写不计入。完整数据见 [92 行 CSV](results/tracker_comparison.csv)，具体口径见[评测说明](docs/evaluation.md)。
 
-[实验结果说明](docs/results.md)还包含组件消融、Q/R 消融、参数敏感性和六种方法的 MOT20 对比。
+在 **MOT20** 四段行人序列的后半段，NAHCTrack 相比 ByteTrack 将 HOTA 从 **68.04 提高到 69.47**，ID 切换从 **1,100 次降到 1,056 次**。在这组密集行人场景中，跟踪耗时也从 45.84 增至 1,165.37 ms/帧。[MOT20 对比与消融结果](docs/results.md)
+
+LAMP 与 DepGraph 结构化剪枝使 CDFF-DETR 的参数量减少 **27.6%**，计算量减少 **27.9%**。在 Jetson 上使用同一剪枝检测器和 TensorRT FP16，采用帧间 CPU/GPU 并行后，1280 × 720 视频的显示帧率从 **11.25 升至 21.34 fps**，单帧从读取到显示的平均延迟从 **87.39 增至 98.36 ms**。[实验数据表](results/README.md)
 
 ## 数据集
 
@@ -100,10 +102,10 @@ NAHCTrack 在 ByteTrack 上引入 **CIAN** 与 **HC-IoU**。CIAN 根据运动新
 
 | 数据集与来源 | 跟踪精度评测范围 | 处理方式 |
 |:--|:--|:--|
-| [UA-DETRAC](https://sites.google.com/view/daweidu/projects/ua-detrac) | 原视频一基帧号 MVI_40772 **601–1200**、MVI_40131 **1–822**、MVI_40992 **1–1080**、MVI_63553 **1–702**，共 **3,204 帧**。 | 评测 car 类，保留遮挡、截断目标和无目标帧。原始分辨率 960 × 540，25 FPS。 |
-| [RoundaboutHD](https://github.com/siri-rouser/RoundaboutHD) · [数据下载](https://doi.org/10.15125/BATH-01574) | cam01–cam04，每机位取原视频零基帧号 **8100–8999**，共 **3,600 帧**。 | 四种车辆类别合并评测。原始分辨率 3840 × 2160，15 FPS。评测阶段进行停车区域过滤，并保护有效真值对应的匹配。 |
+| UA-DETRAC | 原视频帧号从 1 开始。MVI_40772 **601–1200**、MVI_40131 **1–822**、MVI_40992 **1–1080**、MVI_63553 **1–702**，共 **3,204 帧**、24,133 个标注框、199 个车辆身份。 | 评测 car 类，保留遮挡和截断目标以及无目标帧。原始分辨率 960 × 540，25 fps。 |
+| [RoundaboutHD 官方数据归档](https://doi.org/10.15125/BATH-01574) | cam01–cam04 独立评测。原视频帧号从 0 开始，每机位取 **8100–8999**，合计 **3,600 帧**、25,416 个有效标注框、133 个车辆身份。 | 四种车辆类别合并评测。原始分辨率 3840 × 2160，15 fps。停车区域过滤时保留与有效真值匹配的预测框。 |
 
-检测输入直接缩放至 640 × 640，预测框映射回原图坐标。已有 [RoundaboutHD Release](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1) 包含每机位 1,800 帧，当前复现脚本自动选择包内 **901–1800 帧**，重新编号为 **1–900** 后从空轨迹开始。图像、标注、映射及缓存保留源数据集的 MIT 许可与作者归属。UA-DETRAC 请从发布方获取。帧号、类别和停车区域规则见[评测说明](docs/evaluation.md)。
+检测输入直接缩放至 640 × 640，预测框映射回原图坐标。RoundaboutHD 复现子集包含每机位 1,800 帧。脚本选取包内 **901–1800 帧**，重新编号为 **1–900**，两种跟踪器均从空轨迹状态开始。子集保留原作者署名与 MIT 许可。[下载复现子集](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1) · [评测口径](docs/evaluation.md)
 
 ## 可视化对比
 
@@ -119,13 +121,13 @@ MVI_40992 的四个时刻中，ByteTrack 的 ID 为 **6 → 5 → 6 → 6**，NA
 
 <a href="assets/qualitative-continuity.png"><img src="assets/qualitative-continuity.png" alt="八个场景中单车累计匹配覆盖的两行对比" width="100%"></a>
 
-每列固定一辆车及其在测试片段中的完整有效标注时段。累计覆盖合并不同预测 ID 的有效匹配，每帧只计一次。NAHCTrack 在八个所选目标上的覆盖均高于 ByteTrack。cam01、cam02 和 cam03 分别由 **191/202、180/186、291/323 帧提高至 201/202、185/186、322/323 帧**。灰线为真值轨迹，青色线为实际匹配部分，缺帧处保留断点。
+每列展示一辆车在测试片段内的完整标注轨迹。即使预测 ID 改变，有效匹配仍计入覆盖帧数，每帧只计一次。NAHCTrack 在 8 辆示例车上均比 ByteTrack 覆盖更多帧，其中 cam03 从 **291/323 提高至 322/323**，cam04 从 **201/221 提高至 221/221**。灰线表示真值轨迹，青色表示实际匹配的部分。论文完整的五种跟踪器对比中，NAHCTrack 在 8 辆车中的 7 辆上覆盖帧数单独排名第一。
 
 ### 漏匹配的空间分布
 
 <a href="assets/qualitative-missmaps.png"><img src="assets/qualitative-missmaps.png" alt="八个场景完整测试半段的空间漏匹配率对比" width="100%"></a>
 
-各列累积场景完整测试半段，长度为 600–1080 帧。黄色至红色表示 32 × 18 网格内 0–100% 的 FN/GT，真值观测不足 5 次的单元不着色，其观测仍计入总数。NAHCTrack 在八段测试中的七段减少了漏匹配。MVI_40772 由 **531/9694 降至 247/9694**；MVI_40131 由 **362/7272 变为 365/7272**，增加 3 次；cam03 由 **343/7638 降至 147/7638**。八个场景的对应计数见[实验结果说明](docs/results.md)。
+图中按 32 × 18 网格统计整个测试片段的漏匹配率（FN/GT），真值观测少于 5 次的网格留白。图示两种跟踪器相比，NAHCTrack 在 **8 个场景中的 7 个**减少了漏匹配。cam03 从 **343/7,638 降至 147/7,638**，MVI_40131 从 **362/7,272 增至 365/7,272**。论文完整的五种跟踪器对比中，NAHCTrack 在 6 个场景的全图统计以及 8 个场景各自的红框区域内，漏匹配数均为最少。[八个场景的计数](docs/results.md)
 
 ## 安装
 
@@ -192,6 +194,6 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-代码配套 NAHCTrack 论文，正式出版信息与论文链接将在可用后补充。引用本实现时，请使用 **NAHCTrack — Noise-Adaptive and History-Calibrated Tracking**。
+论文英文题名为 *NAHCTrack: Roadside vehicle tracking with noise-adaptive estimation and history-calibrated association*。
 
 实现基于 [ByteTrack](https://github.com/FoundationVision/ByteTrack) 与 [BoxMOT](https://github.com/mikel-brostrom/boxmot)，采用 [AGPL-3.0](LICENSE) 许可证，保留的上游许可见[第三方声明](THIRD_PARTY_NOTICES.md)。旧 `chart` 导入与 `chart-mot` 命令继续兼容。

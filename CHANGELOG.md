@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-20 — Final manuscript results
+
+- Updated the English and Chinese overview, comparison figures and evaluation notes to the final manuscript.
+- Documented the 25,416 valid vehicle annotations and 133 identities in the four RoundaboutHD test segments, together with the original-detector reproduction results.
+- Added the detector compression and Jetson measurements, distinguishing display throughput from per-frame latency.
+
 ## 0.6.0 — 2026-11-17
 
 - Synchronized both README editions, six paper figures and the 23-configuration comparison with the November 17 manuscript, including the focused 3D view and updated trajectory and miss-map examples.

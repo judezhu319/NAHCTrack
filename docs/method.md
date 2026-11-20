@@ -2,7 +2,7 @@
 
 [README](../README.md) · [API](api.md) · [Experiments](results.md)
 
-NAHCTrack means **Noise-Adaptive and History-Calibrated Tracking**. CIAN adapts Kalman covariance; HC-IoU checks candidate detections against accepted box histories. The state, lifecycle and posterior-box output remain shared with the included ByteTrack baseline. The shared parameters below are used by the accompanying NAHCTrack manuscript.
+NAHCTrack stands for **Noise-Adaptive and History-Calibrated Tracking**. Built on ByteTrack, it estimates vehicle motion and associates detections without appearance re-identification. Confidence- and innovation-adaptive noise (CIAN) uses stored motion innovations and current detection confidence to adjust Kalman covariance. History-calibrated intersection over union (HC-IoU) uses a track's past positions and sizes to correct competing assignments, recover lost identities and continue active tracks through low-confidence observations. Both trackers use the same state representation, lifecycle and posterior-box output. The settings below are those used in the paper's vehicle experiments.
 
 ## CIAN: separate motion consistency and detection confidence
 
@@ -144,4 +144,4 @@ Detector inference and rendering belong to the calling application; `NAHCTrack.u
 | [`unified_iou.py`](../src/chart/_vendor/unified_iou.py) | Historical support and calibrated similarity |
 | [`stagewise_tracker.py`](../src/chart/_vendor/stagewise_tracker.py) | Association order, policies and lifecycle integration |
 
-Internal `amem` names come from the implementation lineage. NAHCTrack uses CIAN and HC-IoU, not the earlier STE/GCD variants. The [factorial ablation and sensitivity study](results.md) test whole stages and vary eight parameters using the same final settings.
+The [factorial ablation](results.md) compares all eight combinations of CIAN, high-confidence HC-IoU and low-confidence HC-IoU. The sensitivity study holds the pruned detector outputs fixed and varies one of eight tracking parameters at a time.

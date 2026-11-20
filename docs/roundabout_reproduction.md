@@ -2,41 +2,27 @@
 
 [README](../README.md) · [Detector](detectors.md) · [Evaluation protocol](evaluation.md)
 
-This package reproduces the **ByteTrack and NAHCTrack rows with original CDFF-DETR** on the paper's RoundaboutHD tracking subset. The release bundle supplies 1,800 frames per camera. The current script selects its second half, giving 900 frames per camera and 3,600 evaluation frames in total, with a fresh tracker instance at the half's first frame. The original detector has 12,310,280 parameters. No tracker training is needed.
+This package reproduces the **ByteTrack and NAHCTrack accuracy results with the original CDFF-DETR detector** in Table 4. Each of the four RoundaboutHD cameras is an independent tracking sequence. Evaluation uses the last 900 frames of each 1,800-frame clip, with a fresh tracker at the first evaluated frame. The 3,600 frames contain 25,416 valid vehicle annotations and 133 vehicle identities. The released detector has 12,310,280 parameters.
 
 | Tracker | HOTA ↑ | AssA ↑ | MOTA ↑ | IDF1 ↑ | IDSW ↓ |
 |:--|--:|--:|--:|--:|--:|
 | ByteTrack | 68.80 | 67.37 | 74.00 | 79.32 | 58 |
 | NAHCTrack | 77.79 | 77.00 | 81.53 | 84.63 | 38 |
 
-These are the paper's rounded reference values. The target is accuracy under the shared evaluation protocol; runtime depends on the hardware and execution provider. The package does not reproduce the other baseline implementations or detector settings in the full comparison table.
+The values above are rounded to the precision reported in the paper. The script checks these five accuracy metrics. Table 4 reports tracking time separately in ms/frame.
 
-## 1. Install and download
+## 1. Install and download the tracking subset
 
-Use Python 3.10 for the pinned reproduction environment. Run from the repository root:
+For the shortest path to the reference results, use the supplied detections. From the repository root, run the following commands with Python 3.10 and a GitHub CLI account with access to the repository.
 
 ```bash
 python -m pip install -r configs/requirements-tested.txt
-python -m pip install -e ".[detector]"
-gh release download roundabout-reproduction-v1 --repo judezhu408/NAHCTrack --pattern "roundabout_*.zip" --dir downloads
-gh release download cdff-detr-v1 --repo judezhu408/NAHCTrack --pattern "cdff_detr_roundhd.onnx" --dir weights
+python -m pip install -e .
+gh release download roundabout-reproduction-v1 --repo judezhu408/NAHCTrack --pattern "roundabout_tracking_subset.zip" --dir downloads
+python -m zipfile -e downloads/roundabout_tracking_subset.zip data
 ```
 
-While the repository is private, `gh` must be signed in to an account with access. The files are also available from the [data Release](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1) and [model Release](https://github.com/judezhu408/NAHCTrack/releases/tag/cdff-detr-v1).
-
-| Asset | Contents |
-|:--|:--|
-| `roundabout_tracking_subset.zip` | Annotations, frame mappings, detection caches, manifest and source/license information |
-| `roundabout_images_cam01.zip` … `roundabout_images_cam04.zip` | Original JPEG images, one camera per archive |
-| `cdff_detr_roundhd.onnx` | Original RoundaboutHD detector, FP32 ONNX, approximately 47.54 MiB |
-
-The 7,200 JPEGs occupy approximately 5.64 GiB before packaging. Camera archives retain the original JPEG bytes and fit GitHub's per-asset size limit. All five data archives share the same top-level directory. Extract them into `data/`:
-
-```bash
-python -c "from pathlib import Path; import zipfile; [zipfile.ZipFile(p).extractall('data') for p in sorted(Path('downloads').glob('roundabout_*.zip'))]"
-```
-
-For cached-detection reproduction only, `python -m pip install -e .` is sufficient. Download and extract only `roundabout_tracking_subset.zip`; neither images nor the ONNX model are required. Use `--data` with the extracted directory, not an archive file.
+The [RoundaboutHD subset archive](https://github.com/judezhu408/NAHCTrack/releases/tag/roundabout-reproduction-v1) includes the detection caches, ground truth, frame mappings and source attribution for this evaluation. The four image archives and the detector are needed only for fresh inference.
 
 ## 2. Reproduce tracking from the supplied detections
 
@@ -54,17 +40,24 @@ The output directory contains:
 
 The complete 3,600-frame cached run has been verified for both trackers. All five aggregate metrics match the unrounded reference values exactly. Use `matches_paper_rounding` to check a local run against the displayed paper values. A short run with `--sequences cam01 --limit 20` checks execution on a prefix. The output summary records the selected bundle range, original-video range and per-camera frame counts.
 
-## 3. Run the detector on the images
+## 3. Generate fresh detections with the released model
 
-After extracting all five data archives:
+Complete step 1, then download the [original RoundaboutHD model](https://github.com/judezhu408/NAHCTrack/releases/download/cdff-detr-v1/cdff_detr_roundhd.onnx) and the four camera archives from the same data release. The image archives contain the original 7,200 JPEGs (approximately 5.64 GiB extracted). The script reads only the selected half of each sequence.
 
 ```bash
+python -m pip install -e ".[detector]"
+gh release download cdff-detr-v1 --repo judezhu408/NAHCTrack --pattern "cdff_detr_roundhd.onnx" --dir weights
+gh release download roundabout-reproduction-v1 --repo judezhu408/NAHCTrack --pattern "roundabout_images_cam*.zip" --dir downloads
+python -m zipfile -e downloads/roundabout_images_cam01.zip data
+python -m zipfile -e downloads/roundabout_images_cam02.zip data
+python -m zipfile -e downloads/roundabout_images_cam03.zip data
+python -m zipfile -e downloads/roundabout_images_cam04.zip data
 python examples/reproduce_roundhd.py --data data/roundabout_tracking_subset --mode onnx --weights weights/cdff_detr_roundhd.onnx --provider CPUExecutionProvider --threads 4 --output runs/roundhd_onnx
 ```
 
 This mode performs fresh FP32 inference on the original frames, then runs both trackers and the same evaluation. It also saves each camera’s fresh `detections.npz` for inspection. For GPU execution, install the corresponding ONNX Runtime package and select `CUDAExecutionProvider` or `DmlExecutionProvider`; see the [detector guide](detectors.md). Small floating-point differences can change detections near a threshold and affect subsequent associations. Compare this run with the cached reference rather than assuming that every backend produces identical detections.
 
-An earlier release check compared fresh DirectML inference with the cache on the first 20 bundle frames. The current accuracy reproduction selects the later half. Use `--sequences cam01 --limit 20` with ONNX mode to check inference at the current starting frame.
+A fresh DirectML run on the first 20 evaluated cam01 frames (source indices 8100–8119) produced the same detection counts, boxes, scores and classes as the supplied cache on every frame. Both trackers and the evaluator completed the run. To repeat this check, set `--provider DmlExecutionProvider --threads 1` and add `--sequences cam01 --limit 20`. The full four-camera accuracy comparison above uses cached detections.
 
 ## Subset and evaluation
 
@@ -82,7 +75,9 @@ roundabout_tracking_subset/
 
 Detector images are directly resized to 640 × 640, converted from BGR to RGB and normalized by 255. Boxes are mapped back to original pixels; all four vehicle classes enter tracking. Both trackers use the 0.65 high-confidence split and `frame_rate=15`.
 
-Parking exclusions apply **only during evaluation** using [parking_protocol.json](../results/parking_protocol.json). Valid GT and its one-to-one IoU ≥ 0.5 matched predictions are protected; unprotected predictions in parking regions or sufficiently overlapping conflicting GT boxes are ignored. The images and tracker inputs are not masked. HOTA and AssA average 19 IoU thresholds, then four camera scores equally; MOTA and IDF1 use the same camera macro-average, while IDSW is summed. See the [full protocol](evaluation.md) for details.
+In cam04, six frame–identity pairs each have two conflicting annotations. The evaluator sets aside all 12 rows. The resulting valid annotation counts for cam01 through cam04 are 5,752, 4,812, 7,638 and 7,214, with 29, 23, 44 and 37 identities, respectively. All four vehicle classes are evaluated as one.
+
+Parking exclusions apply **only during evaluation** using [parking_protocol.json](../results/parking_protocol.json). One-to-one predictions matched to valid GT at IoU ≥ 0.5 are protected. Among the remaining predictions, the evaluator ignores those whose centers fall within a parking polygon or whose overlap with a conflicting box exceeds half the prediction area. HOTA and AssA average 19 IoU thresholds within each camera. HOTA, AssA, MOTA and IDF1 then receive equal camera weights, and IDSW is summed. See the [full protocol](evaluation.md).
 
 ## Data source and license
 

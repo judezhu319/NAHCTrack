@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Detector guide](detectors.md) · [API](api.md) · [Evaluation protocol](evaluation.md)
 
-The release includes NAHCTrack, a matched ByteTrack baseline, CDFF-DETR inference code, tests and aggregate experiment results. Start with the [RoundaboutHD reproduction guide](roundabout_reproduction.md): it provides the original 12.3M detector and the release bundle from which the current script selects 3,600 evaluation frames, annotations, frame mappings and cached detections. UA-DETRAC and pruned detector weights are not distributed. Obtain UA-DETRAC data from its [project page](https://sites.google.com/view/daweidu/projects/ua-detrac). The [evaluation protocol](evaluation.md) specifies both datasets’ subsets and preprocessing.
+The [RoundaboutHD reproduction guide](roundabout_reproduction.md) covers the ByteTrack and NAHCTrack rows evaluated with original CDFF-DETR. Run both trackers on the supplied detection cache, or generate fresh detections with the released RoundaboutHD FP32 ONNX model (12.3M parameters). The four selected segments comprise 3,600 frames. The [evaluation protocol](evaluation.md) documents the frame ranges and preprocessing for all datasets in the paper.
 
 ## Installation check
 
